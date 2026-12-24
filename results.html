@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VANET Dynamic Topology Simulator &mdash; Research Report</title>
+  <style>
+    :root {
+      /* Palette: single deep-blue accent, neutral grays, soft-amber callouts */
+      --accent: #1f4e79;
+      --accent-strong: #163a5c;
+      --accent-soft: #edf3f8;
+      --accent-rule: #c2d4e6;
+
+      --bg-page: #f5f7f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-zebra: #f4f6f9;
+      --bg-code: #f0f3f6;
+
+      --text-primary: #1a202c;
+      --text-secondary: #334155;
+      --text-muted: #52606d;
+
+      --border-light: #dde3ea;
+      --border-strong: #c0cad5;
+
+      --callout-bg: #fff4e5;
+      --callout-border: #b45309;
+      --callout-label: #7c2d12;
+      --callout-text: #1f2428;
+
+      /* Typography */
+      --font-sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+      /* Spacing & layout scale */
+      --space-1: 0.25rem;
+      --space-2: 0.5rem;
+      --space-3: 0.75rem;
+      --space-4: 1rem;
+      --space-5: 1.25rem;
+      --space-6: 1.5rem;
+      --space-8: 2rem;
+      --space-10: 2.5rem;
+      --space-12: 3.25rem;
+
+      --container-max: 980px;
+      --prose-max: 75ch;
+      --nav-height: 3.5rem;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --shadow-card: 0 1px 3px rgba(26, 32, 44, 0.05);
+      --shadow-figure: 0 2px 8px rgba(26, 32, 44, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--text-primary);
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Top Navigation Bar */
+    nav.top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-strong);
+      box-shadow: 0 1px 2px rgba(26, 32, 44, 0.04);
+    }
+
+    .top-nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.55rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .nav-brand {
+      font-weight: 700;
+      font-size: 0.94rem;
+      letter-spacing: -0.01em;
+      color: var(--accent);
+      text-decoration: none;
+      white-space: nowrap;
+      padding: 0.25rem 0.4rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .nav-brand:hover,
+    .nav-brand:focus {
+      background-color: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .nav-links {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.2rem;
+    }
+
+    .nav-links a {
+      display: inline-block;
+      padding: 0.3rem 0.52rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus {
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Main Document Container */
+    .report-shell {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: var(--space-10) 1.5rem var(--space-12);
+    }
+
+    /* Hero / Title Block */
+    header.hero {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-top: 4px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: var(--space-8) var(--space-8) var(--space-6);
+      margin-bottom: var(--space-10);
+      box-shadow: var(--shadow-card);
+      scroll-margin-top: calc(var(--nav-height) + 1rem);
+    }
+
+    .hero-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin: 0 0 var(--space-2);
+    }
+
+    header.hero h1 {
+      margin: 0 0 var(--space-3);
+      font-size: 2.1rem;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .hero-subtitle {
+      margin: 0 0 var(--space-5);
+      font-size: 1.12rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      max-width: var(--prose-max);
+    }
+
+    .stat-chips {
+      list-style: none;
+      margin: 0 0 var(--space-5);
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--accent-strong);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-rule);
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reading-guide {
+      margin: 0 0 var(--space-5);
+      padding: 0.75rem 1rem;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      max-width: var(--prose-max);
+    }
+
+    .reading-guide strong {
+      color: var(--text-primary);
+    }
+
+    .hero-cmd-label {
+      margin: 0 0 var(--space-1);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    /* Numbered Report Sections */
+    section.report-section {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: var(--space-12) var(--space-8);
+      margin-bottom: var(--space-10);
+      box-shadow: var(--shadow-card);
+      scroll-margin-top: calc(var(--nav-height) + 1.25rem);
+      position: relative;
+    }
+
+    section.report-section:target {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-card);
+    }
+
+    section.report-section:target .sec-num {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .section-heading-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+      margin-bottom: var(--space-5);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .sec-num {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-rule);
+      padding: 0.18rem 0.55rem;
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    section.report-section h2 {
+      margin: 0;
+      font-size: 1.38rem;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .prose {
+      max-width: var(--prose-max);
+    }
+
+    .prose p {
+      margin: 0 0 var(--space-4);
+      color: var(--text-primary);
+    }
+
+    .prose ol,
+    .prose ul {
+      margin: 0 0 var(--space-4);
+      padding-left: 1.35rem;
+    }
+
+    .prose li {
+      margin-bottom: var(--space-3);
+    }
+
+    /* Key-Finding Amber Callout */
+    .key-finding {
+      background-color: var(--callout-bg);
+      border: 1px solid #f0d9b5;
+      border-left: 4px solid var(--callout-border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-5) var(--space-6);
+      margin: 0 0 var(--space-6);
+      color: var(--callout-text);
+      max-width: var(--prose-max);
+    }
+
+    .key-finding-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--callout-label);
+      margin-bottom: 0.25rem;
+    }
+
+    .key-finding p {
+      margin: 0;
+      font-size: 0.97rem;
+      line-height: 1.55;
+      color: var(--callout-text);
+    }
+
+    /* Figures */
+    figure.report-figure {
+      margin: var(--space-6) 0;
+      padding: var(--space-5);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-figure);
+    }
+
+    figure.report-figure img {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      margin: 0 auto;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      background-color: #ffffff;
+    }
+
+    figure.report-figure figcaption {
+      max-width: var(--prose-max);
+      margin: var(--space-4) auto 0;
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--border-light);
+    }
+
+    .caption-text {
+      display: block;
+      font-size: 0.92rem;
+      font-style: italic;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .caption-text code {
+      font-style: normal;
+    }
+
+    .look-at {
+      display: block;
+      margin-top: var(--space-2);
+      font-size: 0.88rem;
+      font-style: normal;
+      font-weight: 600;
+      color: var(--accent);
+      line-height: 1.45;
+    }
+
+    /* Code & Pre Blocks */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background-color: var(--bg-code);
+      color: var(--text-primary);
+      padding: 0.14em 0.38em;
+      border-radius: 3px;
+    }
+
+    pre {
+      margin: var(--space-3) 0 var(--space-5);
+      padding: 0.9rem 1.1rem;
+      background-color: var(--bg-code);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    /* Collapsible Details & Data Tables */
+    details.data-panel {
+      margin: var(--space-5) 0;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+    }
+
+    details.data-panel > summary {
+      cursor: pointer;
+      padding: 0.7rem 1rem;
+      font-size: 0.91rem;
+      font-weight: 600;
+      color: var(--accent-strong);
+      user-select: none;
+      list-style-position: inside;
+    }
+
+    details.data-panel > summary:hover,
+    details.data-panel > summary:focus {
+      background-color: var(--accent-soft);
+    }
+
+    details.data-panel[open] > summary {
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .table-scroll {
+      max-height: 60vh;
+      overflow: auto;
+      background-color: var(--bg-surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.89rem;
+      line-height: 1.45;
+      background-color: var(--bg-surface);
+    }
+
+    table caption {
+      caption-side: top;
+      text-align: left;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    th,
+    td {
+      padding: 0.55rem 0.8rem;
+      border-bottom: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: none;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      font-weight: 700;
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: var(--bg-zebra);
+    }
+
+    tbody tr:hover {
+      background-color: var(--accent-soft);
+    }
+
+    th.num,
+    td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .status-pass {
+      display: inline-block;
+      padding: 0.1rem 0.48rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-strong);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-rule);
+      border-radius: 3px;
+    }
+
+    /* Links & See-Also Footer inside Sections */
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    a:hover,
+    a:focus {
+      color: var(--accent-strong);
+      background-color: var(--accent-soft);
+    }
+
+    .see-also {
+      margin: var(--space-6) 0 0;
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--border-light);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .see-also strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* Raw Data & Provenance Footer */
+    footer.page-footer {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: var(--space-8);
+      box-shadow: var(--shadow-card);
+      scroll-margin-top: calc(var(--nav-height) + 1.25rem);
+    }
+
+    footer.page-footer h2 {
+      margin: 0 0 var(--space-3);
+      font-size: 1.3rem;
+      color: var(--text-primary);
+    }
+
+    footer.page-footer h3 {
+      margin: var(--space-6) 0 var(--space-2);
+      font-size: 1.02rem;
+      color: var(--text-primary);
+    }
+
+    .csv-list {
+      margin: var(--space-3) 0;
+      padding-left: 1.25rem;
+      font-size: 0.89rem;
+    }
+
+    .csv-list li {
+      margin-bottom: 0.35rem;
+      color: var(--text-secondary);
+    }
+
+    .provenance-box {
+      margin-top: var(--space-6);
+      padding: var(--space-5);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .provenance-box p {
+      margin: 0 0 var(--space-2);
+    }
+
+    .provenance-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Responsive Mobile / Tablet Rules */
+    @media (max-width: 900px) {
+      .top-nav-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.35rem;
+        padding: 0.5rem 0.9rem;
+      }
+
+      .nav-links {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 0.2rem;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .report-shell {
+        padding: var(--space-5) 0.85rem var(--space-8);
+      }
+
+      header.hero {
+        padding: var(--space-6) 1.15rem;
+      }
+
+      header.hero h1 {
+        font-size: 1.65rem;
+      }
+
+      section.report-section {
+        padding: var(--space-8) 1.15rem;
+        scroll-margin-top: 5.75rem;
+      }
+
+      .section-heading-row {
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+
+      footer.page-footer {
+        padding: var(--space-6) 1.15rem;
+      }
+    }
+
+    /* Print Stylesheet */
+    @media print {
+      :root {
+        --bg-page: #ffffff;
+        --bg-surface: #ffffff;
+        --bg-subtle: #ffffff;
+        --bg-zebra: #f9f9f9;
+        --text-primary: #000000;
+        --text-secondary: #111111;
+        --text-muted: #333333;
+      }
+
+      body {
+        background: #ffffff;
+        color: #000000;
+        font-size: 11pt;
+      }
+
+      nav.top-nav {
+        display: none !important;
+      }
+
+      .report-shell {
+        max-width: 100%;
+        padding: 0;
+      }
+
+      header.hero,
+      section.report-section,
+      footer.page-footer,
+      figure.report-figure {
+        box-shadow: none !important;
+        border-color: #cccccc;
+        padding: 1.25rem 0;
+        border-left: none;
+        border-right: none;
+        border-radius: 0;
+      }
+
+      section.report-section,
+      footer.page-footer {
+        page-break-before: always;
+        break-before: page;
+      }
+
+      #sec-overview {
+        page-break-before: avoid;
+        break-before: avoid;
+      }
+
+      figure.report-figure,
+      .key-finding {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      details.data-panel > *:not(summary) {
+        display: block !important;
+      }
+
+      .table-scroll {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+
+      thead th {
+        position: static;
+      }
+
+      a {
+        color: #000000;
+        text-decoration: underline;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav" aria-label="Report section navigation">
+    <div class="top-nav-inner">
+      <a class="nav-brand" href="#top">VANET Topology Report</a>
+      <ol class="nav-links">
+        <li><a href="#sec-overview">01 Overview</a></li>
+        <li><a href="#sec-headline">02 Headline</a></li>
+        <li><a href="#sec-duration-reversal">03 Duration</a></li>
+        <li><a href="#sec-environment">04 Environment</a></li>
+        <li><a href="#sec-persistence">05 Persistence</a></li>
+        <li><a href="#sec-decay-robustness">06 Decay</a></li>
+        <li><a href="#sec-multi-seed">07 Multi-Seed</a></li>
+        <li><a href="#sec-validation">08 Validation</a></li>
+        <li><a href="#sec-limitations">09 Limitations</a></li>
+        <li><a href="#sec-reproduce">10 Reproduce</a></li>
+        <li><a href="#raw-data">Raw CSVs</a></li>
+      </ol>
+    </div>
+  </nav>
+
+  <div class="report-shell">
+    <header id="top" class="hero">
+      <p class="hero-eyebrow">Empirical Simulation Report &middot; 5.9 GHz V2X Dynamic Topology</p>
+      <h1>VANET Dynamic Topology Simulator</h1>
+      <p class="hero-subtitle">Coupling road-constrained mobility with density-dependent 5G/V2X attenuation to quantify dynamic topology churn.</p>
+
+      <ul class="stat-chips" aria-label="Key project statistics">
+        <li class="stat-chip">47 tests passing</li>
+        <li class="stat-chip">12 figures</li>
+        <li class="stat-chip">10-seed robustness study</li>
+        <li class="stat-chip">5.9 GHz V2X channel</li>
+        <li class="stat-chip">690.5 m LOS horizon</li>
+      </ul>
+
+      <p class="reading-guide">
+        <strong>How to read this page:</strong> each numbered section pairs a falsifiable physical claim with a key-finding summary, visual figure(s), mechanism explanation, and the exact underlying data table, with direct relative links to the raw CSV artifacts.
+      </p>
+
+      <p class="hero-cmd-label">Base Reproduction Command</p>
+      <pre><code>python -m vanet_sim --density all --environment all --steps 600 --seed 42</code></pre>
+    </header>
+
+    <main>
+      <!-- Section 01: Overview -->
+      <section id="sec-overview" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">01</span>
+          <h2>Coupling 1D highway mobility with density-dependent 5.9 GHz attenuation isolates V2V topology churn</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Mechanism &amp; Headline</span>
+          <p>
+            Pairwise distance governs log-distance path loss (<code>690.5</code> m LOS vs. <code>152.5</code> m NLOS horizons at a <code>113</code> dB budget) while <code>&plusmn;100</code> m midpoint vehicle density lowers <code>p_los = exp(-decay &middot; rho)</code> &mdash; driving strictly monotone increases in link breaks and mean node degree at every tested persistence <code>k</code> (<code>1, 3, 5, 10</code>), while reversing closed-link duration at <code>k &ge; 3</code>.
+          </p>
+        </div>
+
+        <div class="prose">
+          <p>
+            This simulator models dynamic vehicle-to-vehicle (V2V) network topology on a 3,000 m, two-lane unidirectional Intelligent Driver Model (IDM) highway (<code>DT_S = 0.25</code> s, 600 steps = 150 s) coupled with a 5.9 GHz V2X link budget (<code>23</code> dBm transmit power, <code>-90</code> dBm receiver sensitivity, <code>2.0</code> dB Gaussian shadowing, deterministic horizons <code>690.5</code> m LOS and <code>152.5</code> m NLOS) and a per-timestep pairwise topology manager.
+          </p>
+          <p>
+            Two explicit physical mechanisms couple traffic flow to connectivity: (1) pairwise Euclidean distance drives log-distance path loss, and (2) local linear vehicle density within <code>&plusmn;100</code> m of each pair's longitudinal midpoint lowers line-of-sight probability <code>p_los = exp(-decay &middot; rho)</code>. Across every count-lock-passing random seed, higher vehicle density simultaneously expands instantaneous node degree and accelerates link breaks, whereas mean closed-link duration transitions from decreasing at <code>k = 1</code> to increasing at <code>k &ge; 3</code> because fade tolerance reshapes which links enter the closed sample.
+          </p>
+        </div>
+
+        <pre><code>python -m vanet_sim --density all --environment all --steps 600 --seed 42</code></pre>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="README.md"><code>README.md</code></a> &middot;
+          <a href="DEFENSE.md#headline-result"><code>DEFENSE.md#headline-result</code></a> &middot;
+          <a href="RESULTS.md"><code>RESULTS.md</code></a>
+        </p>
+      </section>
+
+      <!-- Section 02: Headline -->
+      <section id="sec-headline" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">02</span>
+          <h2>Link breaks and mean node degree rise monotonically together with vehicle density</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Finding &middot; k = 1 Urban Baseline</span>
+          <p>
+            Increasing traffic from <code>12 &rarr; 40 &rarr; 60</code> vehicles raises mean node degree nearly fourfold (<code>3.73 &rarr; 11.52 &rarr; 14.80</code> links/vehicle) while lower local <code>p_los</code> drives cumulative link breaks from <code>2,835 &rarr; 40,473 &rarr; 96,226</code> over 150 s.
+          </p>
+        </div>
+
+        <figure class="report-figure">
+          <img src="figures/break_rate_vs_density.png" width="1200" height="1050" alt="Two-panel bar chart showing total link breaks rising from 2,835 to 40,473 to 96,226 and mean node degree rising from 3.73 to 11.52 to 14.80 across low, medium, and high density">
+          <figcaption>
+            <span class="caption-text">
+              Packing more vehicles onto the highway places more neighbors within the 690.5 m LOS horizon, raising mean node degree nearly fourfold from <code>3.73</code> to <code>11.52</code> to <code>14.80</code> links per vehicle. At the same time, denser midpoint windows lower local <code>p_los</code> and trigger frequent <code>&gt;12</code> dB NLOS drops across the 153&ndash;690 m transition band, driving cumulative link breaks from <code>2,835</code> to <code>40,473</code> to <code>96,226</code>. More cars create more concurrent connections, yet each individual connection under a hard-decision channel is much more fragile.
+            </span>
+            <span class="look-at">What to look at: both stacked panels climb strictly left-to-right &mdash; denser traffic increases neighbor count (bottom) and link churn (top) at the same time.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="report-figure">
+          <img src="figures/topology.gif" width="800" height="280" alt="Animated 60-second two-lane highway topology at high density (k=1) showing colored vehicle dots and flickering grey V2V link arcs">
+          <figcaption>
+            <span class="caption-text">
+              This 48-frame animation replays 60 seconds of high-density (<code>n = 60</code>, <code>k = 1</code>, urban, <code>seed = 42</code>) highway flow at 4 fps, drawing vehicles colored by lane and active V2V links as grey arcs. Every replayed step is cross-checked against the saved <code>output/high/metrics.csv</code> <code>active_links</code> column via the shared <code>vanet_sim/sim.py</code> step loop, making rapid per-step NLOS link churn directly visible.
+            </span>
+            <span class="look-at">What to look at: vehicle dots advance smoothly along the two lanes while mid-range grey link arcs (153&ndash;690 m) blink on and off every frame as per-step LOS/NLOS draws flip.</span>
+          </figcaption>
+        </figure>
+
+        <details class="data-panel" open>
+          <summary>Underlying data table &mdash; k = 1 urban IDM density sweep (600 steps, seed = 42)</summary>
+          <div class="table-scroll">
+            <table>
+              <caption>Baseline k = 1 urban IDM metrics across per-lane spacing regimes (600 steps = 150 s, seed = 42).</caption>
+              <thead>
+                <tr>
+                  <th>Density (<code>k=1</code> urban IDM, 600 steps, seed=42)</th>
+                  <th class="num">Breaks</th>
+                  <th class="num">Mean degree</th>
+                  <th class="num">Closed duration (s)</th>
+                  <th class="num"><code>n_vehicles</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Low (500 m/lane)</td><td class="num">2,835</td><td class="num">3.73</td><td class="num">1.13</td><td class="num">12</td></tr>
+                <tr><td>Medium (150 m/lane)</td><td class="num">40,473</td><td class="num">11.52</td><td class="num">0.80</td><td class="num">40</td></tr>
+                <tr><td>High (100 m/lane)</td><td class="num">96,226</td><td class="num">14.80</td><td class="num">0.63</td><td class="num">60</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="output/low/metrics.csv"><code>output/low/metrics.csv</code></a> &middot;
+          <a href="output/medium/metrics.csv"><code>output/medium/metrics.csv</code></a> &middot;
+          <a href="output/high/metrics.csv"><code>output/high/metrics.csv</code></a> &middot;
+          <a href="DEFENSE.md#headline-result"><code>DEFENSE.md#headline-result</code></a>
+        </p>
+      </section>
+
+      <!-- Section 03: Duration Reversal -->
+      <section id="sec-duration-reversal" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">03</span>
+          <h2>Duration reversal is a selection effect at k &ge; 3</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Finding &middot; Closed-Sample Composition Shift</span>
+          <p>
+            Closed-link duration decreases with density at <code>k = 1</code> (<code>1.13 &rarr; 0.80 &rarr; 0.63</code> s) but reverses at <code>k = 5</code> (<code>1.33 &rarr; 2.23 &rarr; 2.53</code> s across <code>9/9</code> passing seeds) because persistence suppresses interior low-density breaks, leaving <code>98.1%</code> threshold-fringe shadowing flickers in the low-density closed sample.
+          </p>
+        </div>
+
+        <figure class="report-figure">
+          <img src="figures/duration_vs_k.png" width="1200" height="750" alt="Line plot of high-density mean closed-link duration rising across receiver NLOS persistence k=1,2,3,5,10 from 0.63 s to 2.63 s with diminishing-returns and IETF RFC 9365 contrast annotations">
+          <figcaption>
+            <span class="caption-text">
+              At <code>k = 1</code>, mean closed-link duration decreases with density (<code>1.13 &rarr; 0.80 &rarr; 0.63</code> s), whereas holding a link across up to <code>k - 1</code> consecutive NLOS steps lifts high-density closed duration from <code>0.63</code> s (<code>k = 1</code>) to <code>2.53</code> s (<code>k = 5</code>) and saturates at <code>2.63</code> s (<code>k = 10</code>), where <code>95.6%</code> of closures remain Gaussian shadowing fades near the threshold fringe. Simulated lifetimes (<code>0.5&ndash;2.5</code> s) remain much shorter than the IETF RFC 9365 (2023-03) DSRC highway order-of-magnitude estimate (<code>~15&ndash;30</code> s, analytical estimate rather than measured V2X data): under the <code>k = 1</code> binary baseline, a link closes as soon as a step has no viable signal (e.g., an out-of-range or deeply shadowed NLOS draw), and for <code>k &gt; 1</code> a link tolerates up to <code>k - 1</code> consecutive NLOS/low-signal steps before closing on the <code>k</code>-th consecutive step.
+            </span>
+            <span class="look-at">What to look at: the steep climb from k = 1 (0.63 s) to k = 5 (2.53 s) flattens abruptly between k = 5 and k = 10 (2.63 s), showing diminishing returns once fringe shadowing fades dominate.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="report-figure">
+          <img src="figures/duration_histogram_low_vs_high.png" width="1200" height="750" alt="Overlaid normalized histograms of closed-link durations at k=1 comparing low density (n=2,835, mean 1.13 s) against high density (n=96,226, mean 0.63 s)">
+          <figcaption>
+            <span class="caption-text">
+              Under the <code>k = 1</code> hard-decision baseline, high density shifts the closed-link duration distribution sharply left from a <code>1.13</code> s mean (<code>n = 2,835</code> closed links) to <code>0.63</code> s (<code>n = 96,226</code> closed links) because a link closes as soon as a step has no viable signal (<code>rx_power_dbm &lt; -90</code> dBm, such as an NLOS draw beyond the 152.5 m NLOS horizon). At <code>k &ge; 3</code>, the closed-duration ordering reverses (<code>1.33 &rarr; 2.23 &rarr; 2.53</code> s at <code>k = 5</code>) via a selection effect: <code>98.1%</code> of <code>(low, k=5)</code> closures are shadowing flickers (<code>62.5%</code> out-of-range spikes averaging <code>0.34</code> s plus <code>35.6%</code> faded-LOS closures averaging <code>1.83</code> s; combined mean <code>0.88</code> s, with <code>~0.30</code> s characterizing the out-of-range spike population), while <code>(high, k=5)</code> retains <code>5,463</code> multi-second closures after a four-step NLOS streak and <code>937</code> road-boundary despawns averaging <code>19.6</code> s (<code>958</code> averaging <code>36.1</code> s at <code>k = 10</code>).
+            </span>
+            <span class="look-at">What to look at: the red high-density histogram piles into the sub-second left bin while its dashed mean line sits clearly left of the blue low-density mean (0.63 s vs. 1.13 s).</span>
+          </figcaption>
+        </figure>
+
+        <details class="data-panel" open>
+          <summary>Underlying data table &mdash; 4 &times; 3 receiver persistence (k) &times; density matrix</summary>
+          <div class="table-scroll">
+            <table>
+              <caption>Closed-link duration, total link breaks, and mean degree across k in (1, 3, 5, 10) and three densities (urban IDM, 600 steps, seed = 42).</caption>
+              <thead>
+                <tr>
+                  <th class="num"><code>k</code></th>
+                  <th class="num">Low dur (s)</th>
+                  <th class="num">Med dur (s)</th>
+                  <th class="num">High dur (s)</th>
+                  <th class="num">Low breaks</th>
+                  <th class="num">Med breaks</th>
+                  <th class="num">High breaks</th>
+                  <th class="num">Low degree</th>
+                  <th class="num">Med degree</th>
+                  <th class="num">High degree</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="num">1</td><td class="num">1.13</td><td class="num">0.80</td><td class="num">0.63</td><td class="num">2,835</td><td class="num">40,473</td><td class="num">96,226</td><td class="num">3.73</td><td class="num">11.52</td><td class="num">14.80</td></tr>
+                <tr><td class="num">3</td><td class="num">1.41</td><td class="num">1.94</td><td class="num">1.82</td><td class="num">2,107</td><td class="num">20,058</td><td class="num">46,402</td><td class="num">3.99</td><td class="num">14.39</td><td class="num">20.54</td></tr>
+                <tr><td class="num">5</td><td class="num">1.33</td><td class="num">2.23</td><td class="num">2.53</td><td class="num">2,072</td><td class="num">17,124</td><td class="num">34,190</td><td class="num">4.01</td><td class="num">14.83</td><td class="num">22.01</td></tr>
+                <tr><td class="num">10</td><td class="num">1.33</td><td class="num">2.17</td><td class="num">2.63</td><td class="num">2,072</td><td class="num">16,401</td><td class="num">29,687</td><td class="num">4.01</td><td class="num">14.94</td><td class="num">22.58</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="output/k5/high/metrics.csv"><code>output/k5/high/metrics.csv</code></a> &middot;
+          <a href="DEFENSE.md#selection-effect-in-closed-link-duration-k3"><code>DEFENSE.md#selection-effect-in-closed-link-duration-k3</code></a> &middot;
+          <a href="DEFENSE.md#literature-references-v2v-link-duration"><code>DEFENSE.md#literature-references-v2v-link-duration</code></a>
+        </p>
+      </section>
+
+      <!-- Section 04: Environment -->
+      <section id="sec-environment" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">04</span>
+          <h2>Open-highway V2X sustains up to +28.9% higher mean node degree than urban clutter</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Finding &middot; Environment Clutter Axis</span>
+          <p>
+            Under identical vehicle trajectories (<code>seed = 42</code>, <code>k = 1</code>), slower highway LOS blockage decay (<code>15</code> m vs. urban <code>35</code> m) increases mean degree by <code>+0.16</code> (<code>+4.3%</code>), <code>+1.98</code> (<code>+17.2%</code>), and <code>+4.27</code> (<code>+28.9%</code>) links/vehicle across low, medium, and high density.
+          </p>
+        </div>
+
+        <figure class="report-figure">
+          <img src="figures/environment_comparison.png" width="1200" height="750" alt="Line plot comparing urban and highway mean node degree across low, medium, and high density showing highway reaching 19.07 vs urban 14.80 at high density">
+          <figcaption>
+            <span class="caption-text">
+              Holding vehicle counts, per-lane spacings, and seeded IDM trajectories identical across 600 steps (<code>seed = 42</code>, <code>k = 1</code>), open-highway propagation sustains higher mean node degree than urban propagation across all tested density levels (<code>+0.16</code>, <code>+1.98</code>, and <code>+4.27</code> links/vehicle, or <code>+4.3%</code>, <code>+17.2%</code>, and <code>+28.9%</code>). Because <code>p_los(urban) = exp(-35 &middot; rho)</code> and <code>p_los(highway) = exp(-15 &middot; rho)</code> both decay toward zero, their absolute difference peaks at intermediate density rather than growing without bound; across the tested low, medium, and high regimes, highway V2X maintains higher connectivity because <code>decay_urban &gt; decay_highway</code>.
+            </span>
+            <span class="look-at">What to look at: the vertical gap between the highway and urban curves widens from 0.16 at low density to 4.27 links/vehicle (+28.9%) at high density.</span>
+          </figcaption>
+        </figure>
+
+        <details class="data-panel" open>
+          <summary>Underlying data table &mdash; Urban vs. highway mean node degree (600-step IDM, seed = 42, k = 1)</summary>
+          <div class="table-scroll">
+            <table>
+              <caption>Comparison of urban (decay = 35 m) and highway (decay = 15 m) mean node degree under identical vehicle trajectories.</caption>
+              <thead>
+                <tr>
+                  <th>Density (600-step IDM, seed=42, <code>k=1</code>)</th>
+                  <th class="num">Urban degree</th>
+                  <th class="num">Highway degree</th>
+                  <th class="num">Delta</th>
+                  <th class="num">Delta%</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Low</td><td class="num">3.73</td><td class="num">3.89</td><td class="num">+0.16</td><td class="num">+4.3%</td></tr>
+                <tr><td>Medium</td><td class="num">11.52</td><td class="num">13.50</td><td class="num">+1.98</td><td class="num">+17.2%</td></tr>
+                <tr><td>High</td><td class="num">14.80</td><td class="num">19.07</td><td class="num">+4.27</td><td class="num">+28.9%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="output/highway/low/metrics.csv"><code>output/highway/low/metrics.csv</code></a> &middot;
+          <a href="output/highway/medium/metrics.csv"><code>output/highway/medium/metrics.csv</code></a> &middot;
+          <a href="output/highway/high/metrics.csv"><code>output/highway/high/metrics.csv</code></a> &middot;
+          <a href="RESULTS.md"><code>RESULTS.md</code></a>
+        </p>
+      </section>
+
+      <!-- Section 05: Receiver Persistence -->
+      <section id="sec-persistence" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">05</span>
+          <h2>Soft-decision fade persistence (k = 5) raises concurrent high-density links by ~50%</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Finding &middot; Lockstep Three-Panel Replay</span>
+          <p>
+            At high density (<code>n = 60</code>, <code>seed = 42</code>), holding an in-range link across up to four consecutive low-signal NLOS steps (<code>1.0</code> s) raises active links from <code>427&ndash;458</code> (<code>k = 1</code>) to <code>654&ndash;681</code> (<code>k = 5</code>), reduces cumulative breaks from <code>96,226</code> to <code>34,190</code>, and lifts mean degree from <code>14.80</code> to <code>22.01</code>.
+          </p>
+        </div>
+
+        <figure class="report-figure">
+          <img src="figures/topology_k_comparison.gif" width="1000" height="336" alt="Three-panel lockstep 60-second animation comparing low density k=1, high density k=1, and high density k=5 on the same road and seed">
+          <figcaption>
+            <span class="caption-text">
+              Running on the exact same seed (<code>seed = 42</code>), road geometry, and 60-second time axis, the three lockstep panels contrast <code>low, k = 1</code> (<code>19&ndash;24</code> active links; <code>22&ndash;24</code> at start/mid frames), <code>high, k = 1</code> (<code>427&ndash;458</code> sampled at start/mid/end frames), and <code>high, k = 5</code> (<code>654&ndash;681</code> sampled at start/mid/end frames). Holding links through up to four consecutive NLOS draws (<code>1.0</code> s) bridges brief multi-vehicle obstruction bursts across the 153&ndash;690 m band, cutting total breaks nearly threefold while raising concurrent active links by roughly 50%.
+            </span>
+            <span class="look-at">What to look at: compare the middle panel (high, k = 1) with the right panel (high, k = 5) at identical timestamps &mdash; k = 5 visibly calms arc flicker and sustains ~225 more active links per frame.</span>
+          </figcaption>
+        </figure>
+
+        <details class="data-panel" open>
+          <summary>Underlying data table &mdash; High-density k = 1 vs. k = 5 receiver persistence comparison</summary>
+          <div class="table-scroll">
+            <table>
+              <caption>Effect of 4-step NLOS fade persistence (k = 5 vs. k = 1) at high urban density (n = 60, 600 steps, seed = 42).</caption>
+              <thead>
+                <tr>
+                  <th>High-density urban setting (600-step IDM, seed=42)</th>
+                  <th class="num">Active links (start/mid/end GIF frames)</th>
+                  <th class="num">Breaks</th>
+                  <th class="num">Mean degree</th>
+                  <th class="num">Closed duration (s)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>k = 1</code> (hard-decision baseline)</td><td class="num">427&ndash;458 (444 / 427 / 458)</td><td class="num">96,226</td><td class="num">14.80</td><td class="num">0.63</td></tr>
+                <tr><td><code>k = 5</code> (4-step NLOS persistence)</td><td class="num">654&ndash;681 (669 / 654 / 681)</td><td class="num">34,190</td><td class="num">22.01</td><td class="num">2.53</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="output/k5/high/metrics.csv"><code>output/k5/high/metrics.csv</code></a> &middot;
+          <a href="output/high/metrics.csv"><code>output/high/metrics.csv</code></a> &middot;
+          <a href="DEFENSE.md#headline-result"><code>DEFENSE.md#headline-result</code></a>
+        </p>
+      </section>
+
+      <!-- Section 06: Decay Robustness -->
+      <section id="sec-decay-robustness" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">06</span>
+          <h2>Breaks and degree monotonicity holds across a fourfold sweep of the p_los decay rate</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Finding &middot; 0.5x&ndash;2.0x Decay Sensitivity (k = 5)</span>
+          <p>
+            Scaling urban LOS decay across <code>0.5x, 1.0x, 1.5x, 2.0x</code> preserves strict <code>low &lt; medium &lt; high</code> monotonicity in breaks and degree at every multiplier (high-density degree <code>23.01 &rarr; 22.01 &rarr; 20.31 &rarr; 18.27</code>), while closed duration exhibits a boundary crossing at <code>2.0x</code> (<code>medium 2.39 &gt; high 2.29 &gt; low 1.49</code> s).
+          </p>
+        </div>
+
+        <figure class="report-figure">
+          <img src="figures/p_los_sensitivity.png" width="1200" height="750" alt="Four-line plot of mean node degree versus density across LOS decay multipliers 0.5x, 1.0x, 1.5x, and 2.0x at k=5 showing strict monotone increase at every multiplier">
+          <figcaption>
+            <span class="caption-text">
+              Scaling the urban LOS decay length (<code>35.0</code> m) by <code>0.5x</code>, <code>1.0x</code>, <code>1.5x</code>, and <code>2.0x</code> at <code>k = 5</code> shifts high-density mean degree smoothly across <code>23.01</code>, <code>22.01</code>, <code>20.31</code>, and <code>18.27</code> without altering config defaults. Total link breaks and mean node degree remain strictly monotone increasing (<code>low &lt; medium &lt; high</code>) at every multiplier, confirming the headline trend does not rely on fine-tuning the decay constant.
+            </span>
+            <span class="look-at">What to look at: all four multiplier curves slope strictly upward from low to medium to high density without crossing.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="report-figure">
+          <img src="figures/p_los_sensitivity_duration.png" width="1200" height="750" alt="Four-line plot of mean closed-link duration versus density across LOS decay multipliers 0.5x, 1.0x, 1.5x, and 2.0x at k=5 showing 2.0x crossing between medium and high density">
+          <figcaption>
+            <span class="caption-text">
+              Across the same four decay multipliers, low density always exhibits the shortest mean closed-link duration (<code>1.28&ndash;1.49</code> s). The reversed ordering <code>high &gt; medium &gt; low</code> holds from <code>0.5x</code> through <code>1.5x</code> before flipping to <code>medium &gt; high &gt; low</code> at <code>2.0x</code> (<code>2.39</code> vs. <code>2.29</code> s), documenting an explicit boundary condition of the selection effect where very steep NLOS attenuation shortens multi-step high-density streaks.
+            </span>
+            <span class="look-at">What to look at: low density stays anchored at the bottom (1.28&ndash;1.49 s) for all four curves, while the 2.0x curve dips slightly from medium (2.39 s) to high (2.29 s).</span>
+          </figcaption>
+        </figure>
+
+        <details class="data-panel" open>
+          <summary>Underlying data tables &mdash; 4 &times; 3 mean degree and closed-duration sensitivity matrices (k = 5)</summary>
+          <div class="table-scroll">
+            <table>
+              <caption>Mean node degree across urban LOS decay multipliers 0.5x&ndash;2.0x (k = 5, 600 steps, seed = 42).</caption>
+              <thead>
+                <tr>
+                  <th>LOS decay multiplier (<code>k=5</code>, urban, seed=42)</th>
+                  <th class="num">Low degree</th>
+                  <th class="num">Medium degree</th>
+                  <th class="num">High degree</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>0.5x</code> (17.5 m)</td><td class="num">4.02</td><td class="num">15.15</td><td class="num">23.01</td></tr>
+                <tr><td><code>1.0x</code> (35.0 m baseline)</td><td class="num">4.01</td><td class="num">14.83</td><td class="num">22.01</td></tr>
+                <tr><td><code>1.5x</code> (52.5 m)</td><td class="num">3.98</td><td class="num">14.37</td><td class="num">20.31</td></tr>
+                <tr><td><code>2.0x</code> (70.0 m)</td><td class="num">3.95</td><td class="num">13.74</td><td class="num">18.27</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <caption>Mean closed-link duration (s) and ordering across urban LOS decay multipliers 0.5x&ndash;2.0x (k = 5, 600 steps, seed = 42).</caption>
+              <thead>
+                <tr>
+                  <th>LOS decay multiplier (<code>k=5</code>, urban, seed=42)</th>
+                  <th class="num">Low closed duration (s)</th>
+                  <th class="num">Medium closed duration (s)</th>
+                  <th class="num">High closed duration (s)</th>
+                  <th>Ordering</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>0.5x</code> (17.5 m)</td><td class="num">1.28</td><td class="num">1.89</td><td class="num">2.08</td><td><code>high &gt; medium &gt; low</code></td></tr>
+                <tr><td><code>1.0x</code> (35.0 m baseline)</td><td class="num">1.33</td><td class="num">2.23</td><td class="num">2.53</td><td><code>high &gt; medium &gt; low</code></td></tr>
+                <tr><td><code>1.5x</code> (52.5 m)</td><td class="num">1.40</td><td class="num">2.40</td><td class="num">2.48</td><td><code>high &gt; medium &gt; low</code></td></tr>
+                <tr><td><code>2.0x</code> (70.0 m)</td><td class="num">1.49</td><td class="num">2.39</td><td class="num">2.29</td><td><code>medium &gt; high &gt; low</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="RESULTS.md"><code>RESULTS.md</code></a> &middot;
+          <a href="DEFENSE.md#headline-result"><code>DEFENSE.md#headline-result</code></a>
+        </p>
+      </section>
+
+      <!-- Section 07: Multi-Seed Robustness -->
+      <section id="sec-multi-seed" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">07</span>
+          <h2>Multi-seed replication confirms 100% ordering consistency across all passing seeds</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Finding &middot; 10-Seed Ensemble (60 Runs)</span>
+          <p>
+            Across all <code>9/9</code> complete 3-density seeds (<code>low/medium: n = 10</code>; <code>high: n = 9</code> with <code>seed = 161</code> excluded for count-lock drift), breaks and degree increase monotonically at both <code>k = 1</code> and <code>k = 5</code>, while closed duration decreases in <code>9/9</code> seeds at <code>k = 1</code> and reverses in <code>9/9</code> seeds at <code>k = 5</code>.
+          </p>
+        </div>
+
+        <figure class="report-figure">
+          <img src="figures/multi_seed_breaks.png" width="1200" height="750" alt="Grouped bar chart with std error bars of total link breaks at k=1 and k=5 across low (n=10), medium (n=10), and high (n=9) density">
+          <figcaption>
+            <span class="caption-text">
+              Repeating the 600-step urban IDM suite across 10 independent seeds (<code>low/medium: n = 10</code>; <code>high: n = 9</code> with <code>seed = 161</code> excluded for a 2-vehicle count-lock drift) confirms that total link breaks rise strictly monotonically with density in <code>9/9</code> complete 3-density seeds at both <code>k = 1</code> and <code>k = 5</code>. Seed-to-seed standard deviations remain under 3% of the mean at medium and high density.
+            </span>
+            <span class="look-at">What to look at: tight &plusmn;1 SD error whiskers on every bar show negligible seed-to-seed spread compared with the order-of-magnitude jumps across density levels.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="report-figure">
+          <img src="figures/multi_seed_degree.png" width="1200" height="750" alt="Grouped bar chart with std error bars of mean node degree at k=1 and k=5 across low (n=10), medium (n=10), and high (n=9) density">
+          <figcaption>
+            <span class="caption-text">
+              Mean node degree shows even tighter seed stability (<code>3.71 &plusmn; 0.04 &rarr; 11.26 &plusmn; 0.13 &rarr; 14.67 &plusmn; 0.14</code> at <code>k = 1</code>; <code>4.00 &plusmn; 0.07 &rarr; 14.86 &plusmn; 0.07 &rarr; 21.98 &plusmn; 0.05</code> at <code>k = 5</code>), maintaining strict monotonicity in <code>9/9</code> complete seeds for both run-mean and final-step degree.
+            </span>
+            <span class="look-at">What to look at: standard deviations stay within &plusmn;0.04 to &plusmn;0.14 links/vehicle, separating k = 1 and k = 5 cleanly at medium and high density.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="report-figure">
+          <img src="figures/multi_seed_duration.png" width="1200" height="750" alt="Grouped bar chart with std error bars of mean closed-link duration at k=1 and k=5 across low (n=10), medium (n=10), and high (n=9) density showing reversal at k=5">
+          <figcaption>
+            <span class="caption-text">
+              Closed-link duration decreases strictly with density (<code>low &gt; medium &gt; high</code>) in <code>9/9</code> complete seeds at <code>k = 1</code> (<code>1.17 &plusmn; 0.07 &rarr; 0.75 &plusmn; 0.02 &rarr; 0.63 &plusmn; 0.01</code> s) and reverses strictly to <code>high &gt; medium &gt; low</code> in <code>9/9</code> complete seeds at <code>k = 5</code> (<code>1.60 &plusmn; 0.20 &rarr; 2.29 &plusmn; 0.08 &rarr; 2.62 &plusmn; 0.04</code> s), confirming the selection-effect reversal is seed-robust rather than a <code>seed = 42</code> artifact.
+            </span>
+            <span class="look-at">What to look at: the k = 1 bars step downward left-to-right while the k = 5 bars step upward left-to-right with non-overlapping error bars between low, medium, and high density.</span>
+          </figcaption>
+        </figure>
+
+        <details class="data-panel">
+          <summary>Show multi-seed aggregate table (24 rows: <code>k &times; density &times; metric</code>)</summary>
+          <div class="table-scroll">
+            <table>
+              <caption>Multi-seed summary across 10 seeds (n_seeds = 10 at low/medium; n_seeds = 9 at high with seed = 161 excluded for count-lock drift = 2).</caption>
+              <thead>
+                <tr>
+                  <th class="num"><code>k</code></th>
+                  <th>Density</th>
+                  <th>Metric</th>
+                  <th class="num">Mean</th>
+                  <th class="num">Std</th>
+                  <th class="num">Min</th>
+                  <th class="num">Max</th>
+                  <th class="num"><code>n_seeds</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="num">1</td><td>low</td><td><code>breaks</code></td><td class="num">2,621.9</td><td class="num">154.8</td><td class="num">2,335</td><td class="num">2,835</td><td class="num">10</td></tr>
+                <tr><td class="num">1</td><td>low</td><td><code>degree</code></td><td class="num">3.71</td><td class="num">0.04</td><td class="num">3.63</td><td class="num">3.78</td><td class="num">10</td></tr>
+                <tr><td class="num">1</td><td>low</td><td><code>duration_closed</code></td><td class="num">1.17</td><td class="num">0.07</td><td class="num">1.08</td><td class="num">1.26</td><td class="num">10</td></tr>
+                <tr><td class="num">1</td><td>low</td><td><code>duration_all</code></td><td class="num">1.26</td><td class="num">0.08</td><td class="num">1.17</td><td class="num">1.42</td><td class="num">10</td></tr>
+                <tr><td class="num">1</td><td>medium</td><td><code>breaks</code></td><td class="num">42,136.5</td><td class="num">879.9</td><td class="num">40,473</td><td class="num">43,213</td><td class="num">10</td></tr>
+                <tr><td class="num">1</td><td>medium</td><td><code>degree</code></td><td class="num">11.26</td><td class="num">0.13</td><td class="num">11.10</td><td class="num">11.52</td><td class="num">10</td></tr>
+                <tr><td class="num">1</td><td>medium</td><td><code>duration_closed</code></td><td class="num">0.75</td><td class="num">0.02</td><td class="num">0.71</td><td class="num">0.80</td><td class="num">10</td></tr>
+                <tr><td class="num">1</td><td>medium</td><td><code>duration_all</code></td><td class="num">0.80</td><td class="num">0.03</td><td class="num">0.76</td><td class="num">0.85</td><td class="num">10</td></tr>
+                <tr><td class="num">1</td><td>high</td><td><code>breaks</code></td><td class="num">96,642.1</td><td class="num">669.0</td><td class="num">95,375</td><td class="num">97,405</td><td class="num">9</td></tr>
+                <tr><td class="num">1</td><td>high</td><td><code>degree</code></td><td class="num">14.67</td><td class="num">0.14</td><td class="num">14.46</td><td class="num">14.94</td><td class="num">9</td></tr>
+                <tr><td class="num">1</td><td>high</td><td><code>duration_closed</code></td><td class="num">0.63</td><td class="num">0.01</td><td class="num">0.62</td><td class="num">0.65</td><td class="num">9</td></tr>
+                <tr><td class="num">1</td><td>high</td><td><code>duration_all</code></td><td class="num">0.68</td><td class="num">0.01</td><td class="num">0.66</td><td class="num">0.70</td><td class="num">9</td></tr>
+                <tr><td class="num">5</td><td>low</td><td><code>breaks</code></td><td class="num">1,829.5</td><td class="num">167.0</td><td class="num">1,546</td><td class="num">2,072</td><td class="num">10</td></tr>
+                <tr><td class="num">5</td><td>low</td><td><code>degree</code></td><td class="num">4.00</td><td class="num">0.07</td><td class="num">3.90</td><td class="num">4.11</td><td class="num">10</td></tr>
+                <tr><td class="num">5</td><td>low</td><td><code>duration_closed</code></td><td class="num">1.60</td><td class="num">0.20</td><td class="num">1.33</td><td class="num">1.98</td><td class="num">10</td></tr>
+                <tr><td class="num">5</td><td>low</td><td><code>duration_all</code></td><td class="num">1.95</td><td class="num">0.20</td><td class="num">1.72</td><td class="num">2.30</td><td class="num">10</td></tr>
+                <tr><td class="num">5</td><td>medium</td><td><code>breaks</code></td><td class="num">16,610.4</td><td class="num">415.5</td><td class="num">15,844</td><td class="num">17,124</td><td class="num">10</td></tr>
+                <tr><td class="num">5</td><td>medium</td><td><code>degree</code></td><td class="num">14.86</td><td class="num">0.07</td><td class="num">14.79</td><td class="num">14.98</td><td class="num">10</td></tr>
+                <tr><td class="num">5</td><td>medium</td><td><code>duration_closed</code></td><td class="num">2.29</td><td class="num">0.08</td><td class="num">2.22</td><td class="num">2.47</td><td class="num">10</td></tr>
+                <tr><td class="num">5</td><td>medium</td><td><code>duration_all</code></td><td class="num">2.63</td><td class="num">0.07</td><td class="num">2.55</td><td class="num">2.78</td><td class="num">10</td></tr>
+                <tr><td class="num">5</td><td>high</td><td><code>breaks</code></td><td class="num">33,248.6</td><td class="num">466.0</td><td class="num">32,802</td><td class="num">34,190</td><td class="num">9</td></tr>
+                <tr><td class="num">5</td><td>high</td><td><code>degree</code></td><td class="num">21.98</td><td class="num">0.05</td><td class="num">21.90</td><td class="num">22.06</td><td class="num">9</td></tr>
+                <tr><td class="num">5</td><td>high</td><td><code>duration_closed</code></td><td class="num">2.62</td><td class="num">0.04</td><td class="num">2.53</td><td class="num">2.65</td><td class="num">9</td></tr>
+                <tr><td class="num">5</td><td>high</td><td><code>duration_all</code></td><td class="num">2.91</td><td class="num">0.04</td><td class="num">2.83</td><td class="num">2.94</td><td class="num">9</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="output/multi_seed_results.csv"><code>output/multi_seed_results.csv</code></a> &middot;
+          <a href="DEFENSE.md#multi-seed-robustness"><code>DEFENSE.md#multi-seed-robustness</code></a>
+        </p>
+      </section>
+
+      <!-- Section 08: Validation -->
+      <section id="sec-validation" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">08</span>
+          <h2>Mean node degree is stationary across 150 s and all six physical invariants pass</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Finding &middot; Model Verification (47 Tests Passing)</span>
+          <p>
+            Per-step node degree holds stationary around <code>3.73 / 11.52 / 14.80</code> across all 600 steps with longitudinal bin uniformity <code>max/mean = 1.060</code> (<code>&lt; 3.0</code>), <code>&plusmn;1</code> count-lock conservation, zero IDM collisions, and bit-for-bit seeded determinism.
+          </p>
+        </div>
+
+        <figure class="report-figure">
+          <img src="figures/mean_degree_timeseries.png" width="1200" height="750" alt="Time-series plot over 150 seconds showing low, medium, and high density mean node degree remaining flat and well-separated around 3.73, 11.52, and 14.80">
+          <figcaption>
+            <span class="caption-text">
+              Across the full 150-second simulation window, per-step mean node degree remains stationary around well-separated run means (<code>3.73</code>, <code>11.52</code>, and <code>14.80</code> links per vehicle at <code>k = 1</code>) with no startup transient or density drift. Staggered initialization and uniform random-lane entrance queueing prevent artificial platoon clustering while keeping active vehicle counts locked within <code>&plusmn;1</code> of target.
+            </span>
+            <span class="look-at">What to look at: all three density traces oscillate tightly around their horizontal dotted steady-state means from t = 0 s to t = 150 s with zero secular drift.</span>
+          </figcaption>
+        </figure>
+
+        <details class="data-panel">
+          <summary>Show validation checks table (6 physical &amp; software invariants)</summary>
+          <div class="table-scroll">
+            <table>
+              <caption>Summary of physical, spatial, and reproducibility validation checks enforced by the automated test suite.</caption>
+              <thead>
+                <tr>
+                  <th>Check</th>
+                  <th>Expected</th>
+                  <th>Actual</th>
+                  <th>Pass</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Path loss monotonic in distance</td>
+                  <td>Strictly increasing for LOS and NLOS</td>
+                  <td>Verified 50&ndash;1,000 m; LOS/NLOS horizons 690.5 / 152.5 m</td>
+                  <td><span class="status-pass">Pass</span></td>
+                </tr>
+                <tr>
+                  <td>Stationary vehicles &rarr; long links</td>
+                  <td>Continuous lifetime <code>&gt; 100</code> s</td>
+                  <td><code>149.75</code> s at 40 m over a 150 s run</td>
+                  <td><span class="status-pass">Pass</span></td>
+                </tr>
+                <tr>
+                  <td>Low-density <code>mean_degree</code></td>
+                  <td>In <code>(1, 5)</code> (sparse, inside measurable band)</td>
+                  <td><code>3.73</code> (IDM <code>k=1</code>) / <code>3.69</code> (fixed-speed) / <code>4.01</code> (IDM <code>k=5</code>)</td>
+                  <td><span class="status-pass">Pass</span></td>
+                </tr>
+                <tr>
+                  <td>Spatial uniformity (10 longitudinal bins)</td>
+                  <td><code>max / mean &lt; 3.0</code> (no spawn clustering)</td>
+                  <td><code>1.060</code> at <code>n = 40</code> medium (<code>1.073</code> initial check)</td>
+                  <td><span class="status-pass">Pass</span></td>
+                </tr>
+                <tr>
+                  <td>Determinism &amp; RNG isolation</td>
+                  <td>Same seed &rarr; identical trajectories; no global RNG</td>
+                  <td>Exact match after 100+ steps (<code>np.random</code> monkeypatched)</td>
+                  <td><span class="status-pass">Pass</span></td>
+                </tr>
+                <tr>
+                  <td>Count-lock (<code>&plusmn;1</code>) &amp; IDM no-collision</td>
+                  <td><code>|n_vehicles - target| &le; 1</code>; gaps <code>&ge; 1.0</code> m, <code>v &ge; 0</code></td>
+                  <td>Holds across low (12), medium (40), and high (60) (<code>seed=42</code>)</td>
+                  <td><span class="status-pass">Pass</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="DEFENSE.md#validation-checks"><code>DEFENSE.md#validation-checks</code></a> &middot;
+          <a href="DEFENSE.md#mobility-model-validation"><code>DEFENSE.md#mobility-model-validation</code></a>
+        </p>
+      </section>
+
+      <!-- Section 09: Limitations -->
+      <section id="sec-limitations" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">09</span>
+          <h2>Five stated modeling boundaries separate topology mechanisms from protocol-stack effects</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Finding &middot; Scope &amp; Analytical Contrast</span>
+          <p>
+            Simulated closed-link lifetimes (<code>0.5&ndash;2.5</code> s) are shorter than the IETF RFC 9365 (March 2023) <code>~15&ndash;30</code> s analytical DSRC highway order-of-magnitude estimate by design: discrete per-step channel draws isolate relative ordering across density and persistence <code>k</code> rather than PHY soft-decoding or MAC contention.
+          </p>
+        </div>
+
+        <div class="prose">
+          <ol>
+            <li><strong>Binary LOS/NLOS transition in the 153&ndash;690 m band:</strong> Because the deterministic NLOS horizon (<code>152.5</code> m) is well below the LOS horizon (<code>690.5</code> m), under <code>k = 1</code> link survival across 153&ndash;690 m depends on each per-step Bernoulli draw from <code>p_los(density)</code> and shadowing (while <code>k &gt; 1</code> tolerates up to <code>k - 1</code> consecutive NLOS/low-signal steps), a deliberate simplification that sharpens the measured mechanism.</li>
+            <li><strong>No co-channel interference:</strong> Link existence is evaluated from single-transmitter received power against <code>-90</code> dBm sensitivity because multi-transmitter interference governs MAC throughput rather than physical topology reachability, and throughput is out of scope.</li>
+            <li><strong>Right-censored links at end of run:</strong> Links still open at <code>final_step</code> are flushed to <code>links.csv</code> with <code>death_step = final_step</code> (and excluded from per-step <code>metrics.csv</code> closed-duration means), so their true lifetimes are at least as long as recorded.</li>
+            <li><strong>Short simulated lifetimes vs. IETF RFC 9365 (2023-03) analytical estimate:</strong> Simulated closed-link durations (<code>0.5&ndash;2.5</code> s) are much shorter than the IETF RFC 9365 DSRC highway order-of-magnitude estimate (<code>~15&ndash;30</code> s, an analytical DSRC estimate rather than measured 5G/V2X data) because under the <code>k = 1</code> binary baseline a link closes as soon as a step has no viable signal (e.g., an out-of-range or deeply shadowed NLOS draw), and for <code>k &gt; 1</code> a link tolerates up to <code>k - 1</code> consecutive NLOS/low-signal steps before closing on the <code>k</code>-th consecutive step; relative ordering across densities, not absolute lifetime validation, is the claim.</li>
+            <li><strong>Capacity-bounded 1D topology-only road design:</strong> Traffic runs on a unidirectional two-lane 3 km road without lane changes, intersections, routing, or MAC contention, with per-lane target spacings (<code>500 / 150 / 100</code> m/lane &rarr; <code>12 / 40 / 60</code> vehicles) chosen inside the 153&ndash;690 m band and below IDM jam capacity (<code>~45</code> m/veh).</li>
+          </ol>
+        </div>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="DEFENSE.md#limitations-stated-not-hidden"><code>DEFENSE.md#limitations-stated-not-hidden</code></a> &middot;
+          <a href="DEFENSE.md#literature-references-v2v-link-duration"><code>DEFENSE.md#literature-references-v2v-link-duration</code></a>
+        </p>
+      </section>
+
+      <!-- Section 10: Reproduce -->
+      <section id="sec-reproduce" class="report-section">
+        <div class="section-heading-row">
+          <span class="sec-num">10</span>
+          <h2>Deterministic reproduction of all CSVs, 12 figures, and 47 tests runs from four commands</h2>
+        </div>
+
+        <div class="key-finding">
+          <span class="key-finding-label">Key Finding &middot; Reproducibility Contract</span>
+          <p>
+            Every figure reads saved CSV artifacts or replays the single shared <code>vanet_sim/sim.py</code> generator with frame-by-frame <code>active_links</code> assertions; running the commands below regenerates all <code>135</code> CSVs, <code>12</code> figures, and <code>47</code> passing tests (<code>0</code> warnings).
+          </p>
+        </div>
+
+        <div class="prose">
+          <p><strong>1. Base &amp; environment CLI suite</strong> &mdash; writes <strong>6 CSV pairs</strong> (<code>12</code> CSV files) and <strong>5 base/environment figures</strong> under <code>./output/</code> in ~28 s:</p>
+        </div>
+        <pre><code>.venv/bin/python -m vanet_sim --density all --environment all --steps 600 --seed 42</code></pre>
+
+        <div class="prose">
+          <p><strong>2. Extended receiver-persistence &amp; decay-sensitivity figures</strong> &mdash; writes <strong>+1 CSV pair</strong> (<code>output/k5/high/</code>) and <strong>4 extended figures</strong>:</p>
+        </div>
+        <pre><code>.venv/bin/python -c 'from vanet_sim import visualize; out="./output"; visualize.plot_duration_vs_k(out, n_steps=600, seed=42); visualize.animate_topology_k_comparison(out, seed=42); results=visualize.run_p_los_sensitivity(seed=42, n_steps=600); visualize.plot_p_los_sensitivity(out, results=results, seed=42, n_steps=600)'</code></pre>
+
+        <div class="prose">
+          <p><strong>3. Multi-seed robustness sweep (60 runs)</strong> &mdash; writes <code>output/multi_seed/</code> (<code>60</code> CSV pairs), <code>output/multi_seed_results.csv</code> (<code>24</code> rows), and <strong>3 multi-seed figures</strong>:</p>
+        </div>
+        <pre><code>.venv/bin/python -c 'from vanet_sim import visualize; summary_df, _, _ = visualize.run_multi_seed_study("./output"); visualize.plot_multi_seed_results("./output", summary_df=summary_df)'</code></pre>
+
+        <div class="prose">
+          <p><strong>4. Automated test suite</strong> &mdash; verifies <strong>47 passed, 0 warnings</strong> (or <strong>46 passed, 1 deselected</strong> for the fast suite):</p>
+        </div>
+        <pre><code>.venv/bin/python -m pytest tests/ -v
+.venv/bin/python -m pytest tests/ -m "not slow" -q</code></pre>
+
+        <p class="see-also">
+          <strong>See also:</strong>
+          <a href="DEFENSE.md"><code>DEFENSE.md</code></a> &middot;
+          <a href="RESULTS.md"><code>RESULTS.md</code></a> &middot;
+          <a href="README.md"><code>README.md</code></a>
+        </p>
+      </section>
+    </main>
+
+    <footer id="raw-data" class="page-footer">
+      <h2>Raw CSV Data Index &amp; Provenance</h2>
+      <p class="prose">
+        All <strong>15 primary CSV artifacts</strong> (~13.2 MB) are tracked directly in Git via <code>.gitignore</code> exceptions and included in <code>submission/output/</code> so every data table above is traceable to raw simulation output without running a server or build step.
+      </p>
+
+      <h3>Primary Baseline, Highway, Persistence &amp; Summary CSVs (<code>output/</code> &mdash; 15 files)</h3>
+      <ul class="csv-list">
+            <li><a href="output/high/links.csv"><code>output/high/links.csv</code></a> &mdash; Baseline urban k=1 (high density, seed=42): closed + end-of-run right-censored V2V link records.</li>
+            <li><a href="output/high/metrics.csv"><code>output/high/metrics.csv</code></a> &mdash; Baseline urban k=1 (high density, seed=42): 600-step per-timestep topology metrics.</li>
+            <li><a href="output/highway/high/links.csv"><code>output/highway/high/links.csv</code></a> &mdash; Open-highway environment k=1 (high density, seed=42): closed + end-of-run right-censored V2V link records.</li>
+            <li><a href="output/highway/high/metrics.csv"><code>output/highway/high/metrics.csv</code></a> &mdash; Open-highway environment k=1 (high density, seed=42): 600-step per-timestep topology metrics.</li>
+            <li><a href="output/highway/low/links.csv"><code>output/highway/low/links.csv</code></a> &mdash; Open-highway environment k=1 (low density, seed=42): closed + end-of-run right-censored V2V link records.</li>
+            <li><a href="output/highway/low/metrics.csv"><code>output/highway/low/metrics.csv</code></a> &mdash; Open-highway environment k=1 (low density, seed=42): 600-step per-timestep topology metrics.</li>
+            <li><a href="output/highway/medium/links.csv"><code>output/highway/medium/links.csv</code></a> &mdash; Open-highway environment k=1 (medium density, seed=42): closed + end-of-run right-censored V2V link records.</li>
+            <li><a href="output/highway/medium/metrics.csv"><code>output/highway/medium/metrics.csv</code></a> &mdash; Open-highway environment k=1 (medium density, seed=42): 600-step per-timestep topology metrics.</li>
+            <li><a href="output/k5/high/links.csv"><code>output/k5/high/links.csv</code></a> &mdash; Fade-tolerant urban k=5 (high density, seed=42): closed + end-of-run right-censored V2V link records.</li>
+            <li><a href="output/k5/high/metrics.csv"><code>output/k5/high/metrics.csv</code></a> &mdash; Fade-tolerant urban k=5 (high density, seed=42): 600-step per-timestep topology metrics.</li>
+            <li><a href="output/low/links.csv"><code>output/low/links.csv</code></a> &mdash; Baseline urban k=1 (low density, seed=42): closed + end-of-run right-censored V2V link records.</li>
+            <li><a href="output/low/metrics.csv"><code>output/low/metrics.csv</code></a> &mdash; Baseline urban k=1 (low density, seed=42): 600-step per-timestep topology metrics.</li>
+            <li><a href="output/medium/links.csv"><code>output/medium/links.csv</code></a> &mdash; Baseline urban k=1 (medium density, seed=42): closed + end-of-run right-censored V2V link records.</li>
+            <li><a href="output/medium/metrics.csv"><code>output/medium/metrics.csv</code></a> &mdash; Baseline urban k=1 (medium density, seed=42): 600-step per-timestep topology metrics.</li>
+            <li><a href="output/multi_seed_results.csv"><code>output/multi_seed_results.csv</code></a> &mdash; 24-row multi-seed aggregate summary (mean, std, min, max, n_seeds across k in {1,5} and 3 densities).</li>
+      </ul>
+
+      <h3>Per-Seed Bulk CSV Directory (<code>output/multi_seed/</code> &mdash; 84 MB, 120 files)</h3>
+      <p class="prose">
+        In the packaged <code>submission/</code> bundle, all 120 per-seed CSVs below are present on disk; on a lightweight Git clone (where <code>output/multi_seed/</code> is excluded to save 84 MB), regenerate them deterministically with:
+      </p>
+      <pre><code>.venv/bin/python -c 'from vanet_sim import visualize; summary_df, _, _ = visualize.run_multi_seed_study("./output"); visualize.plot_multi_seed_results("./output", summary_df=summary_df)'</code></pre>
+
+      <details class="data-panel">
+        <summary>Browse per-seed multi-seed CSV links (120 files across 10 seeds &times; 2 <code>k</code> &times; 3 densities)</summary>
+        <ul class="csv-list">
+              <li><a href="output/multi_seed/k1/seed_1/high/links.csv"><code>output/multi_seed/k1/seed_1/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=1, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_1/high/metrics.csv"><code>output/multi_seed/k1/seed_1/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=1, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_1/low/links.csv"><code>output/multi_seed/k1/seed_1/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=1, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_1/low/metrics.csv"><code>output/multi_seed/k1/seed_1/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=1, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_1/medium/links.csv"><code>output/multi_seed/k1/seed_1/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=1, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_1/medium/metrics.csv"><code>output/multi_seed/k1/seed_1/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=1, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_13/high/links.csv"><code>output/multi_seed/k1/seed_13/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=13, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_13/high/metrics.csv"><code>output/multi_seed/k1/seed_13/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=13, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_13/low/links.csv"><code>output/multi_seed/k1/seed_13/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=13, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_13/low/metrics.csv"><code>output/multi_seed/k1/seed_13/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=13, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_13/medium/links.csv"><code>output/multi_seed/k1/seed_13/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=13, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_13/medium/metrics.csv"><code>output/multi_seed/k1/seed_13/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=13, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_161/high/links.csv"><code>output/multi_seed/k1/seed_161/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=161, high density: link lifecycle records [excluded from high aggregate: count-lock drift=2].</li>
+              <li><a href="output/multi_seed/k1/seed_161/high/metrics.csv"><code>output/multi_seed/k1/seed_161/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=161, high density: per-step metrics [excluded from high aggregate: count-lock drift=2].</li>
+              <li><a href="output/multi_seed/k1/seed_161/low/links.csv"><code>output/multi_seed/k1/seed_161/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=161, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_161/low/metrics.csv"><code>output/multi_seed/k1/seed_161/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=161, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_161/medium/links.csv"><code>output/multi_seed/k1/seed_161/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=161, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_161/medium/metrics.csv"><code>output/multi_seed/k1/seed_161/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=161, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_2024/high/links.csv"><code>output/multi_seed/k1/seed_2024/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=2024, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_2024/high/metrics.csv"><code>output/multi_seed/k1/seed_2024/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=2024, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_2024/low/links.csv"><code>output/multi_seed/k1/seed_2024/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=2024, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_2024/low/metrics.csv"><code>output/multi_seed/k1/seed_2024/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=2024, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_2024/medium/links.csv"><code>output/multi_seed/k1/seed_2024/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=2024, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_2024/medium/metrics.csv"><code>output/multi_seed/k1/seed_2024/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=2024, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_271/high/links.csv"><code>output/multi_seed/k1/seed_271/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=271, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_271/high/metrics.csv"><code>output/multi_seed/k1/seed_271/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=271, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_271/low/links.csv"><code>output/multi_seed/k1/seed_271/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=271, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_271/low/metrics.csv"><code>output/multi_seed/k1/seed_271/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=271, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_271/medium/links.csv"><code>output/multi_seed/k1/seed_271/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=271, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_271/medium/metrics.csv"><code>output/multi_seed/k1/seed_271/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=271, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_2718/high/links.csv"><code>output/multi_seed/k1/seed_2718/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=2718, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_2718/high/metrics.csv"><code>output/multi_seed/k1/seed_2718/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=2718, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_2718/low/links.csv"><code>output/multi_seed/k1/seed_2718/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=2718, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_2718/low/metrics.csv"><code>output/multi_seed/k1/seed_2718/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=2718, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_2718/medium/links.csv"><code>output/multi_seed/k1/seed_2718/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=2718, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_2718/medium/metrics.csv"><code>output/multi_seed/k1/seed_2718/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=2718, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_314/high/links.csv"><code>output/multi_seed/k1/seed_314/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=314, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_314/high/metrics.csv"><code>output/multi_seed/k1/seed_314/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=314, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_314/low/links.csv"><code>output/multi_seed/k1/seed_314/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=314, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_314/low/metrics.csv"><code>output/multi_seed/k1/seed_314/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=314, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_314/medium/links.csv"><code>output/multi_seed/k1/seed_314/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=314, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_314/medium/metrics.csv"><code>output/multi_seed/k1/seed_314/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=314, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_42/high/links.csv"><code>output/multi_seed/k1/seed_42/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=42, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_42/high/metrics.csv"><code>output/multi_seed/k1/seed_42/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=42, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_42/low/links.csv"><code>output/multi_seed/k1/seed_42/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=42, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_42/low/metrics.csv"><code>output/multi_seed/k1/seed_42/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=42, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_42/medium/links.csv"><code>output/multi_seed/k1/seed_42/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=42, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_42/medium/metrics.csv"><code>output/multi_seed/k1/seed_42/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=42, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_7/high/links.csv"><code>output/multi_seed/k1/seed_7/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=7, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_7/high/metrics.csv"><code>output/multi_seed/k1/seed_7/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=7, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_7/low/links.csv"><code>output/multi_seed/k1/seed_7/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=7, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_7/low/metrics.csv"><code>output/multi_seed/k1/seed_7/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=7, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_7/medium/links.csv"><code>output/multi_seed/k1/seed_7/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=7, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_7/medium/metrics.csv"><code>output/multi_seed/k1/seed_7/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=7, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_99/high/links.csv"><code>output/multi_seed/k1/seed_99/high/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=99, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_99/high/metrics.csv"><code>output/multi_seed/k1/seed_99/high/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=99, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_99/low/links.csv"><code>output/multi_seed/k1/seed_99/low/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=99, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_99/low/metrics.csv"><code>output/multi_seed/k1/seed_99/low/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=99, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k1/seed_99/medium/links.csv"><code>output/multi_seed/k1/seed_99/medium/links.csv</code></a> &mdash; Multi-seed urban k=1, seed=99, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k1/seed_99/medium/metrics.csv"><code>output/multi_seed/k1/seed_99/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=1, seed=99, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_1/high/links.csv"><code>output/multi_seed/k5/seed_1/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=1, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_1/high/metrics.csv"><code>output/multi_seed/k5/seed_1/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=1, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_1/low/links.csv"><code>output/multi_seed/k5/seed_1/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=1, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_1/low/metrics.csv"><code>output/multi_seed/k5/seed_1/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=1, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_1/medium/links.csv"><code>output/multi_seed/k5/seed_1/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=1, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_1/medium/metrics.csv"><code>output/multi_seed/k5/seed_1/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=1, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_13/high/links.csv"><code>output/multi_seed/k5/seed_13/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=13, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_13/high/metrics.csv"><code>output/multi_seed/k5/seed_13/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=13, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_13/low/links.csv"><code>output/multi_seed/k5/seed_13/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=13, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_13/low/metrics.csv"><code>output/multi_seed/k5/seed_13/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=13, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_13/medium/links.csv"><code>output/multi_seed/k5/seed_13/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=13, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_13/medium/metrics.csv"><code>output/multi_seed/k5/seed_13/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=13, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_161/high/links.csv"><code>output/multi_seed/k5/seed_161/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=161, high density: link lifecycle records [excluded from high aggregate: count-lock drift=2].</li>
+              <li><a href="output/multi_seed/k5/seed_161/high/metrics.csv"><code>output/multi_seed/k5/seed_161/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=161, high density: per-step metrics [excluded from high aggregate: count-lock drift=2].</li>
+              <li><a href="output/multi_seed/k5/seed_161/low/links.csv"><code>output/multi_seed/k5/seed_161/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=161, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_161/low/metrics.csv"><code>output/multi_seed/k5/seed_161/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=161, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_161/medium/links.csv"><code>output/multi_seed/k5/seed_161/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=161, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_161/medium/metrics.csv"><code>output/multi_seed/k5/seed_161/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=161, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_2024/high/links.csv"><code>output/multi_seed/k5/seed_2024/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=2024, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_2024/high/metrics.csv"><code>output/multi_seed/k5/seed_2024/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=2024, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_2024/low/links.csv"><code>output/multi_seed/k5/seed_2024/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=2024, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_2024/low/metrics.csv"><code>output/multi_seed/k5/seed_2024/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=2024, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_2024/medium/links.csv"><code>output/multi_seed/k5/seed_2024/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=2024, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_2024/medium/metrics.csv"><code>output/multi_seed/k5/seed_2024/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=2024, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_271/high/links.csv"><code>output/multi_seed/k5/seed_271/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=271, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_271/high/metrics.csv"><code>output/multi_seed/k5/seed_271/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=271, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_271/low/links.csv"><code>output/multi_seed/k5/seed_271/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=271, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_271/low/metrics.csv"><code>output/multi_seed/k5/seed_271/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=271, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_271/medium/links.csv"><code>output/multi_seed/k5/seed_271/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=271, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_271/medium/metrics.csv"><code>output/multi_seed/k5/seed_271/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=271, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_2718/high/links.csv"><code>output/multi_seed/k5/seed_2718/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=2718, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_2718/high/metrics.csv"><code>output/multi_seed/k5/seed_2718/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=2718, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_2718/low/links.csv"><code>output/multi_seed/k5/seed_2718/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=2718, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_2718/low/metrics.csv"><code>output/multi_seed/k5/seed_2718/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=2718, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_2718/medium/links.csv"><code>output/multi_seed/k5/seed_2718/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=2718, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_2718/medium/metrics.csv"><code>output/multi_seed/k5/seed_2718/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=2718, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_314/high/links.csv"><code>output/multi_seed/k5/seed_314/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=314, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_314/high/metrics.csv"><code>output/multi_seed/k5/seed_314/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=314, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_314/low/links.csv"><code>output/multi_seed/k5/seed_314/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=314, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_314/low/metrics.csv"><code>output/multi_seed/k5/seed_314/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=314, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_314/medium/links.csv"><code>output/multi_seed/k5/seed_314/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=314, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_314/medium/metrics.csv"><code>output/multi_seed/k5/seed_314/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=314, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_42/high/links.csv"><code>output/multi_seed/k5/seed_42/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=42, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_42/high/metrics.csv"><code>output/multi_seed/k5/seed_42/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=42, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_42/low/links.csv"><code>output/multi_seed/k5/seed_42/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=42, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_42/low/metrics.csv"><code>output/multi_seed/k5/seed_42/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=42, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_42/medium/links.csv"><code>output/multi_seed/k5/seed_42/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=42, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_42/medium/metrics.csv"><code>output/multi_seed/k5/seed_42/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=42, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_7/high/links.csv"><code>output/multi_seed/k5/seed_7/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=7, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_7/high/metrics.csv"><code>output/multi_seed/k5/seed_7/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=7, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_7/low/links.csv"><code>output/multi_seed/k5/seed_7/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=7, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_7/low/metrics.csv"><code>output/multi_seed/k5/seed_7/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=7, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_7/medium/links.csv"><code>output/multi_seed/k5/seed_7/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=7, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_7/medium/metrics.csv"><code>output/multi_seed/k5/seed_7/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=7, medium density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_99/high/links.csv"><code>output/multi_seed/k5/seed_99/high/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=99, high density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_99/high/metrics.csv"><code>output/multi_seed/k5/seed_99/high/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=99, high density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_99/low/links.csv"><code>output/multi_seed/k5/seed_99/low/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=99, low density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_99/low/metrics.csv"><code>output/multi_seed/k5/seed_99/low/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=99, low density: per-step metrics.</li>
+              <li><a href="output/multi_seed/k5/seed_99/medium/links.csv"><code>output/multi_seed/k5/seed_99/medium/links.csv</code></a> &mdash; Multi-seed urban k=5, seed=99, medium density: link lifecycle records.</li>
+              <li><a href="output/multi_seed/k5/seed_99/medium/metrics.csv"><code>output/multi_seed/k5/seed_99/medium/metrics.csv</code></a> &mdash; Multi-seed urban k=5, seed=99, medium density: per-step metrics.</li>
+        </ul>
+      </details>
+
+      <div class="provenance-box">
+        <p>
+          <strong>Provenance &amp; Run Configuration:</strong> 600-step IDM car-following (150.0 s at <code>DT_S = 0.25</code> s), 3,000 m two-lane road, urban &amp; highway clutter regimes, <code>seed = 42</code> primary baseline, <code>k = 5</code> soft-decision persistence headline alongside <code>k = 1</code> hard-decision baseline, plus 10-seed urban ensemble (60 runs).
+        </p>
+        <p>
+          <strong>Verification &amp; Literature Note:</strong> <strong>47 automated tests passing</strong> (0 warnings). IETF RFC 9365 (March 2023, <code>2023-03</code>) is cited strictly as an analytical DSRC highway order-of-magnitude lifetime contrast (<code>~15&ndash;30</code> s), not measured 5G/V2X validation; see <a href="DEFENSE.md#literature-references-v2v-link-duration"><code>DEFENSE.md</code></a>, <a href="RESULTS.md"><code>RESULTS.md</code></a>, and <a href="README.md"><code>README.md</code></a>.
+        </p>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
