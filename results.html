@@ -1235,7 +1235,7 @@
       <ul class="stat-chips" aria-label="Key project statistics">
         <li class="stat-chip">47 tests passing</li>
         <li class="stat-chip">12 figures</li>
-        <li class="stat-chip">3 videos</li>
+        <li class="stat-chip">2 videos</li>
         <li class="stat-chip">10-seed robustness study</li>
         <li class="stat-chip">5.9 GHz V2X channel</li>
         <li class="stat-chip">690.5 m LOS horizon</li>
@@ -2054,7 +2054,7 @@
     <footer id="raw-data" class="page-footer">
       <h2>Raw CSV Data Index &amp; Provenance</h2>
       <p class="prose">
-        All <strong>15 primary CSV artifacts</strong> (~13.2 MB) are tracked directly in Git via <code>.gitignore</code> exceptions and included in <code>submission/output/</code> so every data table above is traceable to raw simulation output without running a server or build step.
+        All <strong>15 primary CSV artifacts</strong> (~13.6 MB) are tracked directly in Git via <code>.gitignore</code> exceptions and included in <code>submission/output/</code> so every data table above is traceable to raw simulation output without running a server or build step.
       </p>
 
       <h3>Primary Baseline, Highway, Persistence &amp; Summary CSVs (<code>output/</code> &mdash; 15 files)</h3>
@@ -2076,9 +2076,9 @@
             <li><a href="output/multi_seed_results.csv"><code>output/multi_seed_results.csv</code></a> &mdash; 24-row multi-seed aggregate summary (mean, std, min, max, n_seeds across k in {1,5} and 3 densities).</li>
       </ul>
 
-      <h3>Per-Seed Bulk CSV Directory (<code>output/multi_seed/</code> &mdash; 84 MB, 120 files)</h3>
+      <h3>Per-Seed Bulk CSV Directory (<code>output/multi_seed/</code> &mdash; 87 MB, 120 files)</h3>
       <p class="prose">
-        In the packaged <code>submission/</code> bundle, all 120 per-seed CSVs below are present on disk; on a lightweight Git clone (where <code>output/multi_seed/</code> is excluded to save 84 MB), regenerate them deterministically with:
+        In the packaged <code>submission/</code> bundle, all 120 per-seed CSVs below are present on disk; on a lightweight Git clone (where <code>output/multi_seed/</code> is excluded to save 87 MB), regenerate them deterministically with:
       </p>
       <pre><code>.venv/bin/python -c 'from vanet_sim import visualize; summary_df, _, _ = visualize.run_multi_seed_study("./output"); visualize.plot_multi_seed_results("./output", summary_df=summary_df)'</code></pre>
 
