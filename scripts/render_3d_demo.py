@@ -1,4 +1,4 @@
-"""Render a pre-rendered 3D topology animation (MP4) from the deterministic simulation.
+"""Render a pre-rendered, stylised 3D city-scene animation (MP4) from the deterministic simulation.
 
 Three stacked 3D panels replay the same runs as ``topology_k_comparison.gif``:
 
@@ -13,7 +13,21 @@ the saved ``metrics.csv`` (``output/low``, ``output/high``, ``output/k5/high``),
 exactly like the 2D GIF guard. This is a visualization of the existing
 mechanism, not a new result; simulator code and CSVs are not modified.
 
-Link colors (same link definition as ``topology.py``; the script only reads the
+Scene (purely cosmetic; the city is decoration and does not feed the simulation;
+sizes are exaggerated for visibility, not to scale):
+    - car-shaped vehicles (body + cabin + 4 wheels), body colour per lane
+    - asphalt road with solid edge lines, a dashed centre line, guard-rail posts
+      and 0-3 km distance posts
+    - city blocks along both sides (low shops on the camera side, taller blocks
+      with windows on the far side) and a hazy distant skyline
+    - roadside trees and streetlights
+    - sky-to-horizon gradient with a soft sun glow over a flat ground band
+    - V2V links as arcs above the road, drawn twice (wide low-alpha halo + core)
+
+The decorative layout uses its own fixed RNG (``CITY_LAYOUT_SEED``), separate
+from the simulation's RNG, so the city is identical on every render.
+
+Link colours (same link definition as ``topology.py``; the script only reads the
 ``TopologyManager.active_links`` state):
     blue   - link up with viable received power this step (rx >= -90 dBm)
     orange - link held up by k-step NLOS persistence (no viable rx this step)
@@ -22,6 +36,7 @@ Usage (from the repository root):
 
     .venv/bin/python scripts/render_3d_demo.py
     .venv/bin/python scripts/render_3d_demo.py --out-dir ./output --fig-dir ./figures
+    .venv/bin/python scripts/render_3d_demo.py --preview 150,300 --fig-dir /tmp/preview  # PNGs only
 
 Requires the ``ffmpeg`` binary on PATH (encoded via matplotlib FFMpegWriter,
 H.264 / yuv420p / +faststart). Writes ``<fig-dir>/topology_3d.mp4`` and
@@ -31,7 +46,6 @@ H.264 / yuv420p / +faststart). Writes ``<fig-dir>/topology_3d.mp4`` and
 from __future__ import annotations
 
 import argparse
-import math
 import sys
 import time
 from pathlib import Path
@@ -40,7 +54,9 @@ import numpy as np
 import pandas as pd
 from matplotlib.animation import FFMpegWriter
 from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
+from matplotlib.transforms import Bbox, TransformedBbox
 from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -55,10 +71,11 @@ from vanet_sim.sim import iter_simulation_steps  # noqa: E402
 # ---------------------------------------------------------------------------
 SEED = 42
 N_STEPS = 600  # full saved run: 600 steps x 0.25 s = 150 s simulated
-STRIDE_STEPS = 1  # render every step
 FPS = 24  # 600 frames / 24 fps = 25 s playback
 FIG_W_IN, FIG_H_IN, DPI = 12.8, 7.2, 100  # 1280 x 720
 POSTER_STEP = 300  # mid-run poster frame (t = 75.0 s)
+X264_CRF = "26"  # quality/size trade-off; keeps the 25 s 720p MP4 under 20 MB
+CITY_LAYOUT_SEED = 7  # decorative city layout only; independent of the simulation RNG
 
 PANELS = (
     # (label, density, k, saved metrics.csv path relative to out_dir)
@@ -67,33 +84,287 @@ PANELS = (
     ("C", config.DENSITY_HIGH, 5, Path("k5") / config.DENSITY_HIGH / "metrics.csv"),
 )
 
-LANE_SPACING = 1.0  # display units between lane centerlines (exaggerated for depth)
-ARC_POINTS = 14
-ARC_BASE_HEIGHT = 0.15
-ARC_HEIGHT_PER_M = 1.1 / 700.0  # arc apex grows with link span
+# Display geometry. x is metres along the road; y is lane units (lane centres at
+# 0, 1, ...); z is display height. Car sizes are exaggerated ~6x in length so a
+# vehicle is visible on a 3 km strip (real car ~4.5 m x 1.8 m x 1.5 m).
+LANE_SPACING = 1.0
+ROAD_HALF_MARGIN = 0.5  # road edge sits half a lane outside the outer lane centres
+CAR_LEN_M = 28.0
+CAR_W = 0.42
+WHEEL_H = 0.03
+CAR_BODY_H = 0.09
+ROOF_LEN_M = 15.0
+ROOF_W = 0.34
+ROOF_H = 0.065
+WHEEL_LEN_M = 6.0
+WHEEL_W = 0.07
+ARC_Z0 = WHEEL_H + CAR_BODY_H + ROOF_H  # arcs leave from roof height
+ARC_POINTS = 16
+ARC_BASE_HEIGHT = 0.12
+ARC_HEIGHT_PER_M = 1.0 / 700.0  # arc apex grows with link span
 Z_MAX = 1.35
-BOX_ASPECT = (10.0, 1.0, 1.1)
-BOX_ZOOM = 2.05
-ELEV_DEG = 24.0
-AZIM_START_DEG, AZIM_END_DEG = -101.0, -79.0  # slow camera sweep past side-on
+BOX_ASPECT = (10.0, 1.15, 0.9)
+BOX_ZOOM = 4.6  # 3D axes keep a square bbox; zoom widens the road box (artists clip to the panel)
+FOCAL_LENGTH = 0.6  # perspective projection: near end larger, far end smaller
+ELEV_START_DEG, ELEV_END_DEG = 16.0, 12.0  # camera drifts lower over the run
+AZIM_START_DEG, AZIM_END_DEG = -101.0, -79.0  # slow drive-along sweep past side-on
 
-COLOR_VIABLE = "#1f4e79"
-COLOR_PERSISTED = "#e07b00"
-LANE_DOT_COLORS = ("#2b2b2b", "#7a3e9d")
-ROAD_FACE = "#d9dde2"
+COLOR_VIABLE = "#1d5fb4"
+COLOR_PERSISTED = "#f08a00"
+LANE_CAR_COLORS = ("#c0392b", "#f4f4f1")  # lane 0 red, lane 1 white
+CABIN = "#3b4a5a"
+WHEEL = "#1c1c1c"
+CAR_EDGE = "#2a2a2a"
+ASPHALT = "#3f444b"
+MARKING = "#ffffff"
+RAIL = "#9aa1a9"
+GROUND = "#dfe6cf"
+SKY_TOP, SKY_HORIZON = "#a9cbea", "#eef4f8"
+SUN_RGB, SUN_POS, SUN_R = "#fff3cf", (0.86, 0.80), 0.10  # background-relative position/radius
+HORIZON_FRAC = 0.42  # fraction of a panel's height (from the bottom) where sky meets ground
+BUILDING_COLORS = ("#9aa0a8", "#b8ad9a", "#8c9bab", "#a7a29a", "#7f8a96", "#c2b8a6")
+SKYLINE_COLOR = "#b9c6d3"
+WINDOW_DARK, WINDOW_LIT = "#55606e", "#ffe7a3"
+TRUNK, CANOPY = "#6b4f3a", "#5f8f4e"
+LAMP_POLE, LAMP_LIGHT = "#5d636b", "#ffd65a"
+
+# Layer order (computed_zorder is off; within one collection mplot3d still depth-sorts).
+Z_SKYLINE, Z_FAR_CITY, Z_FAR_WINDOWS, Z_FAR_PROPS = 0.2, 0.4, 0.45, 0.6
+Z_ROAD, Z_MARKINGS, Z_RAIL, Z_CARS = 1.0, 1.5, 1.8, 3.0
+Z_ARC_HALO, Z_ARC_CORE = 4.0, 5.0
+Z_NEAR_CITY, Z_NEAR_PROPS, Z_LABELS = 5.5, 6.0, 7.0
 
 
+# ---------------------------------------------------------------------------
+# Geometry helpers
+# ---------------------------------------------------------------------------
 def _arc(x_a: float, y_a: float, x_b: float, y_b: float) -> np.ndarray:
     """Return an (ARC_POINTS, 3) polyline arching above the road between two vehicles."""
     t = np.linspace(0.0, 1.0, ARC_POINTS)
     span_m = abs(x_b - x_a)
-    apex = min(Z_MAX, ARC_BASE_HEIGHT + ARC_HEIGHT_PER_M * span_m)
+    apex = min(Z_MAX - ARC_Z0, ARC_BASE_HEIGHT + ARC_HEIGHT_PER_M * span_m)
     xs = x_a + (x_b - x_a) * t
     ys = y_a + (y_b - y_a) * t
-    zs = apex * np.sin(np.pi * t)
+    zs = ARC_Z0 + apex * np.sin(np.pi * t)
     return np.column_stack([xs, ys, zs])
 
 
+def _box_faces(x: float, y: float, z0: float, length: float, width: float, height: float):
+    """Five visible faces (no bottom) of an axis-aligned box centred on (x, y)."""
+    x0, x1 = x - length / 2, x + length / 2
+    y0, y1 = y - width / 2, y + width / 2
+    z1 = z0 + height
+    top = [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    near = [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)]
+    far = [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)]
+    back = [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)]
+    front = [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)]
+    return [top, near, far, back, front], [1.0, 0.80, 0.80, 0.66, 0.66]
+
+
+def _shade(color: str, factor: float) -> tuple[float, float, float]:
+    r, g, b = to_rgb(color)
+    return (min(1.0, r * factor), min(1.0, g * factor), min(1.0, b * factor))
+
+
+def _add_box(polys: list, colors: list, color: str, *box_args) -> None:
+    faces, shades = _box_faces(*box_args)
+    polys += faces
+    colors += [_shade(color, s) for s in shades]
+
+
+def _car_polys(vehicles) -> tuple[list, list]:
+    polys: list = []
+    colors: list = []
+    for v in vehicles:
+        y = v.lane_index * LANE_SPACING
+        base = LANE_CAR_COLORS[v.lane_index % len(LANE_CAR_COLORS)]
+        # Four wheels (small dark boxes at the body corners).
+        for dx in (-0.32 * CAR_LEN_M, 0.32 * CAR_LEN_M):
+            for dy in (-CAR_W / 2 + WHEEL_W / 2, CAR_W / 2 - WHEEL_W / 2):
+                _add_box(polys, colors, WHEEL, v.x_m + dx, y + dy, 0.0, WHEEL_LEN_M, WHEEL_W, WHEEL_H)
+        _add_box(polys, colors, base, v.x_m, y, WHEEL_H, CAR_LEN_M, CAR_W, CAR_BODY_H)
+        # Cabin, set slightly rearward of centre (direction of travel is +x).
+        _add_box(polys, colors, CABIN, v.x_m - 2.0, y, WHEEL_H + CAR_BODY_H, ROOF_LEN_M, ROOF_W, ROOF_H)
+    return polys, colors
+
+
+# ---------------------------------------------------------------------------
+# Static city (built once per panel; only cars and arcs change per frame)
+# ---------------------------------------------------------------------------
+def _city_blocks(rng, x_lo: float, x_hi: float, y_front: float, depth_rng, height_rng,
+                 width_rng, gap_rng, windows: bool):
+    """Row of extruded boxes whose road-facing side sits at y_front, extending away from the road.
+
+    Returns (polys, colors, window_polys, window_colors). Positive depth extends to +y.
+    """
+    polys, colors, wpolys, wcolors = [], [], [], []
+    x = x_lo + rng.uniform(0, gap_rng[1])
+    while x < x_hi:
+        w = rng.uniform(*width_rng)
+        d = rng.uniform(*depth_rng)
+        h = rng.uniform(*height_rng)
+        color = BUILDING_COLORS[rng.integers(len(BUILDING_COLORS))]
+        yc = y_front + d / 2
+        _add_box(polys, colors, color, x + w / 2, yc, 0.0, w, abs(d), h)
+        if windows:
+            # Window grid on the face toward the camera (the y-min face).
+            face_y = min(y_front, y_front + d) - 0.004
+            n_cols = max(1, int(w // 22))
+            n_rows = max(1, int(h // 0.11))
+            for c in range(n_cols):
+                for r in range(n_rows):
+                    if rng.random() < 0.25:
+                        continue
+                    wx0 = x + (c + 0.3) * w / n_cols
+                    wx1 = x + (c + 0.7) * w / n_cols
+                    wz0 = (r + 0.35) * h / n_rows
+                    wz1 = (r + 0.7) * h / n_rows
+                    wpolys.append([(wx0, face_y, wz0), (wx1, face_y, wz0),
+                                   (wx1, face_y, wz1), (wx0, face_y, wz1)])
+                    wcolors.append(WINDOW_LIT if rng.random() < 0.18 else WINDOW_DARK)
+        x += w + rng.uniform(*gap_rng)
+    return polys, colors, wpolys, wcolors
+
+
+def _add_props(ax, xs, y: float, kind: str, zorder: float) -> None:
+    """Trees (trunk + round canopy) or streetlights (pole + glowing lamp) at the given x positions."""
+    xs = list(xs)
+    if kind == "tree":
+        segs = [[(x, y, 0.0), (x, y, 0.10)] for x in xs]
+        lc = ax.add_collection3d(Line3DCollection(segs, colors=TRUNK, linewidths=1.6))
+        _pin(lc, zorder)
+        _pin(ax.scatter(xs, [y] * len(xs), [0.15] * len(xs), s=70, color=CANOPY,
+                        edgecolors="#3f6b33", linewidths=0.4, depthshade=False), zorder + 0.01)
+    else:
+        segs = [[(x, y, 0.0), (x, y, 0.30)] for x in xs]
+        _pin(ax.add_collection3d(Line3DCollection(segs, colors=LAMP_POLE, linewidths=1.0)), zorder)
+        _pin(ax.scatter(xs, [y] * len(xs), [0.30] * len(xs), s=38, color=LAMP_LIGHT, alpha=0.25,
+                        edgecolors="none", depthshade=False), zorder + 0.01)
+        _pin(ax.scatter(xs, [y] * len(xs), [0.30] * len(xs), s=7, color="#fff8dc",
+                        edgecolors="none", depthshade=False), zorder + 0.02)
+
+
+_PANEL_CLIP: dict = {}  # 3D axes -> its full panel rectangle (display coords)
+
+
+def _pin(artist, zorder: float):
+    """Clip to the full panel rectangle (never into a neighbouring panel) and pin a fixed layer
+    order (computed_zorder is off).
+
+    The 3D axes itself is square (centred in its panel), so the default axes clip would
+    crop the zoomed road; clip to the panel the axes was created in instead.
+    """
+    artist.set_clip_on(True)
+    artist.set_clip_path(None)
+    artist.set_clip_box(_PANEL_CLIP[artist.axes])
+    artist.set_zorder(zorder)
+    return artist
+
+
+def _draw_static_scene(ax, road_length_m: float, num_lanes: int) -> None:
+    y_lo = -ROAD_HALF_MARGIN
+    y_hi = (num_lanes - 1) * LANE_SPACING + ROAD_HALF_MARGIN
+    ax.set_xlim(config.ROAD_ORIGIN_M, road_length_m)
+    ax.set_ylim(y_lo - 0.1, y_hi + 0.1)
+    ax.set_zlim(0.0, Z_MAX)
+    ax.set_box_aspect(BOX_ASPECT, zoom=BOX_ZOOM)
+    ax.set_proj_type("persp", focal_length=FOCAL_LENGTH)
+    ax.set_axis_off()
+    ax.patch.set_alpha(0.0)
+    rng = np.random.default_rng(CITY_LAYOUT_SEED)  # same city in every panel and every render
+
+    pad_x = 0.04 * road_length_m
+    x_lo, x_hi = -pad_x, road_length_m + pad_x
+
+    # Distant hazy skyline, then the far-side city block row with windows.
+    sky_p, sky_c, _, _ = _city_blocks(rng, x_lo - 200, x_hi + 200, y_hi + 4.5, (0.8, 1.6),
+                                      (0.35, 0.95), (60, 160), (0, 25), windows=False)
+    _pin(ax.add_collection3d(Poly3DCollection(sky_p, facecolors=[SKYLINE_COLOR] * len(sky_p),
+                                              edgecolors="none", alpha=0.75)), Z_SKYLINE)
+    far_p, far_c, far_w, far_wc = _city_blocks(rng, x_lo, x_hi, y_hi + 0.85, (0.6, 1.3),
+                                               (0.18, 0.62), (50, 140), (12, 45), windows=True)
+    _pin(ax.add_collection3d(Poly3DCollection(far_p, facecolors=far_c, edgecolors="#6d737b",
+                                              linewidths=0.2)), Z_FAR_CITY)
+    _pin(ax.add_collection3d(Poly3DCollection(far_w, facecolors=far_wc, edgecolors="none")),
+         Z_FAR_WINDOWS)
+    # Far-verge trees and streetlights (between road and far buildings).
+    _add_props(ax, np.arange(60, road_length_m, 240), y_hi + 0.42, "tree", Z_FAR_PROPS)
+    _add_props(ax, np.arange(180, road_length_m, 240), y_hi + 0.30, "lamp", Z_FAR_PROPS)
+
+    # Asphalt, markings, guard-rail posts.
+    asphalt = [[(x_lo, y_lo, 0.0), (x_hi, y_lo, 0.0), (x_hi, y_hi, 0.0), (x_lo, y_hi, 0.0)]]
+    _pin(ax.add_collection3d(Poly3DCollection(asphalt, facecolors=ASPHALT, edgecolors="none")), Z_ROAD)
+    for y in (y_lo + 0.06, y_hi - 0.06):
+        _pin(ax.plot([x_lo, x_hi], [y, y], [0.001, 0.001], color=MARKING, lw=1.0)[0], Z_MARKINGS)
+    for lane in range(num_lanes - 1):
+        y = (lane + 0.5) * LANE_SPACING
+        _pin(ax.plot([x_lo, x_hi], [y, y], [0.001, 0.001], color=MARKING, lw=0.9,
+                     ls=(0, (6, 6)))[0], Z_MARKINGS)
+    for y, z in ((y_hi + 0.12, Z_RAIL), (y_lo - 0.12, Z_NEAR_PROPS - 0.1)):
+        posts = [[(x, y, 0.0), (x, y, 0.05)] for x in np.arange(0, road_length_m + 1, 50)]
+        _pin(ax.add_collection3d(Line3DCollection(posts, colors=RAIL, linewidths=0.6)), z)
+        _pin(ax.plot([x_lo, x_hi], [y, y], [0.05, 0.05], color=RAIL, lw=0.7)[0], z)
+
+    # Camera-side verge: low shops set back from the road, then trees and streetlights.
+    near_p, near_c, _, _ = _city_blocks(rng, x_lo, x_hi, y_lo - 0.95, (-0.9, -0.5),
+                                        (0.07, 0.16), (60, 150), (40, 120), windows=False)
+    _pin(ax.add_collection3d(Poly3DCollection(near_p, facecolors=near_c, edgecolors="#6d737b",
+                                              linewidths=0.2)), Z_NEAR_CITY)
+    _add_props(ax, np.arange(120, road_length_m, 300), y_lo - 0.50, "tree", Z_NEAR_PROPS)
+    _add_props(ax, np.arange(270, road_length_m, 300), y_lo - 0.38, "lamp", Z_NEAR_PROPS)
+
+    # Distance posts along the near verge.
+    for x in range(0, int(road_length_m) + 1, 500):
+        _pin(ax.text(x, y_lo - 0.3, 0.0, f"{x / 1000:g} km", fontsize=6.5, color="#2f343b",
+                     ha="center", va="top",
+                     bbox={"facecolor": "white", "alpha": 0.7, "edgecolor": "none",
+                           "boxstyle": "round,pad=0.12"}), Z_LABELS)
+
+
+def _sky_background(fig: Figure, rect: tuple[float, float, float, float]) -> None:
+    """2D gradient behind one 3D panel: sky with a sun glow above HORIZON_FRAC, ground below."""
+    bg = fig.add_axes(rect, zorder=-1)
+    bg.set_axis_off()
+    n_rows, n_cols = 200, 320
+    r = np.linspace(1.0, 0.0, n_rows)[:, None, None]  # 1 = top, 0 = bottom
+    top, hor, grd, sun = (np.array(to_rgb(c)) for c in (SKY_TOP, SKY_HORIZON, GROUND, SUN_RGB))
+    f = np.clip((r - HORIZON_FRAC) / (1.0 - HORIZON_FRAC), 0, 1) ** 0.8
+    sky = hor + (top - hor) * f
+    sky = np.broadcast_to(sky, (n_rows, n_cols, 3)).copy()
+    # Soft sun glow (aspect-corrected so the disc is round on a wide panel).
+    aspect = (rect[2] * FIG_W_IN) / (rect[3] * FIG_H_IN)
+    xx = np.linspace(0, 1, n_cols)[None, :]
+    yy = np.linspace(1, 0, n_rows)[:, None]
+    dist = np.hypot((xx - SUN_POS[0]) * aspect, yy - SUN_POS[1])
+    glow = np.clip(1.0 - dist / (SUN_R * 3.0), 0, 1) ** 2 * 0.65 + (dist < SUN_R * 0.35) * 0.35
+    sky = sky + (sun - sky) * np.clip(glow, 0, 1)[..., None]
+    img = np.where(r >= HORIZON_FRAC, sky, grd)
+    bg.imshow(img, aspect="auto", extent=(0, 1, 0, 1), interpolation="bilinear")
+
+
+def _draw_dynamic(ax, snap, segs: list[np.ndarray], cols: list[str]) -> list:
+    """Cars and link arcs for one step; returns the artists so they can be removed next frame."""
+    artists = []
+    polys, colors = _car_polys(snap.road.vehicles)
+    artists.append(_pin(ax.add_collection3d(Poly3DCollection(
+        polys, facecolors=colors, edgecolors=CAR_EDGE, linewidths=0.12)), Z_CARS))
+    if not segs:
+        return artists
+    # Orange (persisted) after blue so it sits on top; halo first, then crisp core.
+    order = sorted(range(len(segs)), key=lambda i: cols[i] == COLOR_PERSISTED)
+    ordered_segs = [segs[i] for i in order]
+    ordered_cols = [cols[i] for i in order]
+    artists.append(_pin(ax.add_collection3d(Line3DCollection(
+        ordered_segs, colors=ordered_cols, linewidths=2.8, alpha=0.12)), Z_ARC_HALO))
+    artists.append(_pin(ax.add_collection3d(Line3DCollection(
+        ordered_segs, colors=ordered_cols, linewidths=0.8, alpha=0.8)), Z_ARC_CORE))
+    return artists
+
+
+# ---------------------------------------------------------------------------
+# Main render loop
+# ---------------------------------------------------------------------------
 def _load_saved_active(out_dir: Path) -> list[dict[int, int]]:
     maps = []
     for _, _, _, rel in PANELS:
@@ -105,35 +376,7 @@ def _load_saved_active(out_dir: Path) -> list[dict[int, int]]:
     return maps
 
 
-def _style_axes(ax, road_length_m: float, num_lanes: int) -> None:
-    ax.set_xlim(config.ROAD_ORIGIN_M, road_length_m)
-    y_hi = (num_lanes - 1) * LANE_SPACING
-    ax.set_ylim(-0.6, y_hi + 0.6)
-    ax.set_zlim(0.0, Z_MAX)
-    ax.set_box_aspect(BOX_ASPECT, zoom=BOX_ZOOM)
-    ax.set_xticks([0, 500, 1000, 1500, 2000, 2500, 3000])
-    ax.tick_params(axis="x", labelsize=7, pad=-2)
-    ax.set_yticks([i * LANE_SPACING for i in range(num_lanes)])
-    ax.set_yticklabels([f"lane {i}" for i in range(num_lanes)], fontsize=6)
-    ax.tick_params(axis="y", pad=-3)
-    ax.set_zticks([])
-    ax.set_xlabel("")
-    for pane in (ax.xaxis.pane, ax.yaxis.pane, ax.zaxis.pane):
-        pane.set_facecolor((1, 1, 1, 0))
-        pane.set_edgecolor((0.85, 0.85, 0.85, 1))
-    ax.grid(False)
-    # Road surface + lane centerlines at z = 0
-    road = [[
-        (0.0, -0.45, 0.0), (road_length_m, -0.45, 0.0),
-        (road_length_m, y_hi + 0.45, 0.0), (0.0, y_hi + 0.45, 0.0),
-    ]]
-    ax.add_collection3d(Poly3DCollection(road, facecolors=ROAD_FACE, edgecolors="none", alpha=0.6))
-    for lane in range(num_lanes):
-        y = lane * LANE_SPACING
-        ax.plot([0, road_length_m], [y, y], [0, 0], color="#9aa3ad", lw=0.6, ls="--")
-
-
-def render(out_dir: Path, fig_dir: Path) -> dict[str, float | int | str]:
+def render(out_dir: Path, fig_dir: Path, preview_steps: set[int] | None = None) -> dict:
     saved_maps = _load_saved_active(out_dir)
     fig_dir.mkdir(parents=True, exist_ok=True)
     mp4_path = fig_dir / "topology_3d.mp4"
@@ -141,15 +384,28 @@ def render(out_dir: Path, fig_dir: Path) -> dict[str, float | int | str]:
 
     fig = Figure(figsize=(FIG_W_IN, FIG_H_IN), dpi=DPI, facecolor="white")
     FigureCanvasAgg(fig)
-    fig.text(0.5, 0.975, "3D view: density hurts connectivity; receiver persistence recovers it",
+    fig.text(0.5, 0.985, "3D city scene: density hurts connectivity; receiver persistence recovers it",
              ha="center", va="top", fontsize=13, weight="bold", color="#1a202c")
-    fig.text(0.5, 0.94,
+    fig.text(0.5, 0.95,
              "same seed (42), same 150 s time axis, same 3 km road  |  arcs = active V2V links  |  "
-             "blue = viable rx this step, orange = held by k-step NLOS persistence",
-             ha="center", va="top", fontsize=8.5, color="#52606d")
-    row_h = 0.30
-    axes = [fig.add_axes((-0.06, 0.62 - i * row_h, 1.12, row_h + 0.02), projection="3d")
-            for i in range(len(PANELS))]
+             "blue = viable rx this step, orange = held by k-step NLOS persistence  |  "
+             "cars exaggerated in size; city is decorative",
+             ha="center", va="top", fontsize=8.0, color="#52606d")
+    row_h = 0.296
+    row_bottoms = (0.627, 0.321, 0.015)
+    axes, huds = [], []
+    for b in row_bottoms[: len(PANELS)]:
+        rect = (0.0, b, 1.0, row_h)
+        _sky_background(fig, rect)
+        ax = fig.add_axes(rect, projection="3d", computed_zorder=False)
+        _PANEL_CLIP[ax] = TransformedBbox(Bbox.from_bounds(*rect), fig.transFigure)
+        axes.append(ax)
+        huds.append(fig.text(0.012, b + row_h - 0.012, "", fontsize=8.5, family="monospace",
+                             va="top", ha="left", zorder=10,
+                             bbox={"facecolor": "white", "alpha": 0.88, "edgecolor": "#c0cad5",
+                                   "boxstyle": "round,pad=0.3"}))
+    scene_built = [False for _ in PANELS]
+    dynamic_artists: list[list] = [[] for _ in PANELS]
 
     iterators = [
         iter_simulation_steps(seed=SEED, density_level=d, environment=config.ENV_URBAN,
@@ -158,17 +414,20 @@ def render(out_dir: Path, fig_dir: Path) -> dict[str, float | int | str]:
         for _, d, k, _ in PANELS
     ]
     prev_counts: list[dict[tuple[int, int], int]] = [{} for _ in PANELS]
-    writer = FFMpegWriter(
-        fps=FPS, codec="libx264", bitrate=-1,
-        extra_args=["-pix_fmt", "yuv420p", "-crf", "23", "-preset", "medium",
-                    "-movflags", "+faststart"],
-    )
+    writer = None
+    if preview_steps is None:
+        writer = FFMpegWriter(
+            fps=FPS, codec="libx264", bitrate=-1,
+            extra_args=["-pix_fmt", "yuv420p", "-crf", X264_CRF, "-preset", "medium",
+                        "-movflags", "+faststart"],
+        )
+        writer.setup(fig, str(mp4_path), dpi=DPI)
 
     checked_steps = 0
     frames = 0
     persisted_seen = [0 for _ in PANELS]
     t0 = time.time()
-    with writer.saving(fig, str(mp4_path), dpi=DPI):
+    try:
         for snaps in zip(*iterators):
             step = snaps[0].step
             # Hard cross-check on every step for every panel (same guard as the 2D GIF).
@@ -185,6 +444,8 @@ def render(out_dir: Path, fig_dir: Path) -> dict[str, float | int | str]:
                 pos = {v.veh_id: (v.x_m, v.lane_index * LANE_SPACING) for v in snap.road.vehicles}
                 segs, cols = [], []
                 for pk, cnt in cur_counts.items():
+                    # topology.py appends an rx sample only when rx >= sensitivity, so a link
+                    # whose sample count did not grow is being held by NLOS persistence.
                     viable = (pk not in prev_counts[idx]) or (cnt > prev_counts[idx][pk])
                     if not viable:
                         persisted_seen[idx] += 1
@@ -195,49 +456,44 @@ def render(out_dir: Path, fig_dir: Path) -> dict[str, float | int | str]:
                 colored.append((segs, cols))
             checked_steps += 1
 
-            if step % STRIDE_STEPS != 0:
+            if preview_steps is not None and step not in preview_steps:
                 continue
 
             frac = (step - 1) / max(1, N_STEPS - 1)
             azim = AZIM_START_DEG + (AZIM_END_DEG - AZIM_START_DEG) * frac
+            elev = ELEV_START_DEG + (ELEV_END_DEG - ELEV_START_DEG) * frac
             time_s = step * config.DT_S
             for idx, (ax, snap) in enumerate(zip(axes, snaps)):
                 label, density, k, _ = PANELS[idx]
-                road = snap.road
-                ax.cla()
-                _style_axes(ax, road.road_length_m, road.num_lanes)
-                segs, cols = colored[idx]
-                # Draw orange (persisted) arcs on top of blue for visibility.
-                order = sorted(range(len(segs)), key=lambda i: cols[i] == COLOR_PERSISTED)
-                if segs:
-                    ax.add_collection3d(Line3DCollection(
-                        [segs[i] for i in order], colors=[cols[i] for i in order],
-                        linewidths=[0.45 if cols[i] == COLOR_VIABLE else 0.9 for i in order],
-                        alpha=0.55))
-                for lane in range(road.num_lanes):
-                    xs = [v.x_m for v in road.vehicles if v.lane_index == lane]
-                    ax.scatter(xs, [lane * LANE_SPACING] * len(xs), [0.0] * len(xs),
-                               s=9, marker="s", color=LANE_DOT_COLORS[lane % 2],
-                               depthshade=False)
-                ax.view_init(elev=ELEV_DEG, azim=azim)
-                ax.text2D(0.035, 0.80,
-                          f"{label}: density={density}  k={k}\n"
-                          f"t = {time_s:6.2f} s | active_links = {int(snap.update_result['active_links'])}"
-                          f" | degree = {float(snap.update_result['mean_degree']):.2f}",
-                          transform=ax.transAxes, fontsize=8.5, family="monospace",
-                          va="top", ha="left",
-                          bbox={"facecolor": "white", "alpha": 0.85, "edgecolor": "#c0cad5",
-                                "boxstyle": "round,pad=0.3"})
-            writer.grab_frame()
+                if not scene_built[idx]:
+                    _draw_static_scene(ax, snap.road.road_length_m, snap.road.num_lanes)
+                    scene_built[idx] = True
+                for artist in dynamic_artists[idx]:
+                    artist.remove()
+                dynamic_artists[idx] = _draw_dynamic(ax, snap, *colored[idx])
+                ax.view_init(elev=elev, azim=azim)
+                huds[idx].set_text(
+                    f"{label}: density={density:<4s} k={k}  |  t = {time_s:6.2f} s  |  "
+                    f"active_links = {int(snap.update_result['active_links']):3d}  |  "
+                    f"degree = {float(snap.update_result['mean_degree']):5.2f}")
+            if writer is not None:
+                writer.grab_frame()
+                if step == POSTER_STEP:
+                    fig.savefig(poster_path, dpi=DPI)
+            else:
+                fig.savefig(fig_dir / f"preview_step{step:03d}.png", dpi=DPI)
             frames += 1
-            if step == POSTER_STEP:
-                fig.savefig(poster_path, dpi=DPI)
-            if frames % 50 == 0:
-                print(f"  frame {frames}/{N_STEPS // STRIDE_STEPS}  ({time.time() - t0:.0f} s)", flush=True)
+            if writer is not None and frames % 50 == 0:
+                print(f"  frame {frames}/{N_STEPS}  ({time.time() - t0:.0f} s)", flush=True)
+    finally:
+        if writer is not None:
+            writer.finish()
 
     return {
-        "mp4": str(mp4_path), "poster": str(poster_path), "frames": frames,
-        "checked_steps": checked_steps, "fps": FPS, "duration_s": frames / FPS,
+        "mp4": str(mp4_path) if writer is not None else "(preview only)",
+        "poster": str(poster_path) if writer is not None else "(preview only)",
+        "frames": frames, "checked_steps": checked_steps, "fps": FPS,
+        "duration_s": frames / FPS,
         "resolution": f"{int(FIG_W_IN * DPI)}x{int(FIG_H_IN * DPI)}",
         "persisted_arc_draws": ",".join(str(n) for n in persisted_seen),
         "render_wall_s": round(time.time() - t0, 1),
@@ -250,8 +506,11 @@ def main() -> int:
                         help="directory with saved metrics.csv files for the cross-check")
     parser.add_argument("--fig-dir", default=str(REPO_ROOT / "figures"),
                         help="destination for topology_3d.mp4 and topology_3d_poster.png")
+    parser.add_argument("--preview", default=None,
+                        help="comma-separated steps: write preview PNGs only, no MP4")
     args = parser.parse_args()
-    info = render(Path(args.out_dir), Path(args.fig_dir))
+    preview = {int(s) for s in args.preview.split(",")} if args.preview else None
+    info = render(Path(args.out_dir), Path(args.fig_dir), preview)
     for key, val in info.items():
         print(f"{key}: {val}")
     return 0

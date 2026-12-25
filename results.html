@@ -6,35 +6,40 @@
   <title>VANET Dynamic Topology Simulator &mdash; Research Report</title>
   <style>
     :root {
-      /* Palette: single deep-blue accent, neutral grays, soft-amber callouts */
+      /* Palette */
+      --navy: #163a5c;
       --accent: #1f4e79;
       --accent-strong: #163a5c;
-      --accent-soft: #edf3f8;
-      --accent-rule: #c2d4e6;
+      --steel: #4a6a8a;
+      --amber: #b45309;
+      --accent-soft: #eef3f9;
+      --accent-rule: #c9d7e6;
 
-      --bg-page: #f5f7f9;
+      --bg-page: #f4f6f9;
       --bg-surface: #ffffff;
       --bg-subtle: #f8fafc;
-      --bg-zebra: #f4f6f9;
-      --bg-code: #f0f3f6;
+      --bg-panel: #eef3f9;
+      --bg-zebra: #f5f7fa;
+      --bg-code: #eef2f6;
 
       --text-primary: #1a202c;
       --text-secondary: #334155;
       --text-muted: #52606d;
 
-      --border-light: #dde3ea;
-      --border-strong: #c0cad5;
+      --border-light: #d8e0ea;
+      --border-strong: #b9c6d4;
 
       --callout-bg: #fff4e5;
       --callout-border: #b45309;
+      --callout-edge: #f1d9b5;
       --callout-label: #7c2d12;
       --callout-text: #1f2428;
 
       /* Typography */
-      --font-sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
-      /* Spacing & layout scale */
+      /* 8px spacing grid */
       --space-1: 0.25rem;
       --space-2: 0.5rem;
       --space-3: 0.75rem;
@@ -43,15 +48,17 @@
       --space-6: 1.5rem;
       --space-8: 2rem;
       --space-10: 2.5rem;
-      --space-12: 3.25rem;
+      --space-12: 3rem;
+      --space-14: 3.5rem;
 
-      --container-max: 980px;
+      --container-max: 1120px;
       --prose-max: 75ch;
-      --nav-height: 3.5rem;
-      --radius-sm: 4px;
-      --radius-md: 8px;
-      --shadow-card: 0 1px 3px rgba(26, 32, 44, 0.05);
-      --shadow-figure: 0 2px 8px rgba(26, 32, 44, 0.06);
+      --header-height: 4.25rem;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --shadow-card: 0 1px 2px rgba(22, 58, 92, 0.06), 0 6px 18px rgba(22, 58, 92, 0.05);
+      --shadow-figure: 0 1px 2px rgba(22, 58, 92, 0.05), 0 4px 12px rgba(22, 58, 92, 0.05);
     }
 
     * {
@@ -67,125 +74,312 @@
       margin: 0;
       font-family: var(--font-sans);
       font-size: 1rem;
-      line-height: 1.65;
+      line-height: 1.6;
       color: var(--text-primary);
       background-color: var(--bg-page);
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Sticky Top Navigation Bar */
+    /* ---------- Sticky header + anchor navigation ---------- */
     nav.top-nav {
       position: sticky;
       top: 0;
       z-index: 100;
-      background-color: var(--bg-surface);
-      border-bottom: 1px solid var(--border-strong);
-      box-shadow: 0 1px 2px rgba(26, 32, 44, 0.04);
+      background-color: #ffffff;
+      border-bottom: 1px solid var(--border-light);
+      box-shadow: 0 1px 3px rgba(22, 58, 92, 0.06);
     }
 
     .top-nav-inner {
-      max-width: 1180px;
+      max-width: var(--container-max);
       margin: 0 auto;
-      padding: 0.55rem 1.25rem;
+      padding: 0 1.5rem;
+      min-height: var(--header-height);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: var(--space-4);
+      gap: var(--space-5);
     }
 
     .nav-brand {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
       font-weight: 700;
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       letter-spacing: -0.01em;
-      color: var(--accent);
+      color: var(--navy);
       text-decoration: none;
       white-space: nowrap;
-      padding: 0.25rem 0.4rem;
-      border-radius: var(--radius-sm);
+      padding: 0.3rem 0.2rem;
+    }
+
+    .nav-brand::before {
+      content: "";
+      display: inline-block;
+      width: 0.7rem;
+      height: 0.7rem;
+      border-radius: 2px;
+      background-color: var(--accent);
+      box-shadow: 0.3rem 0.3rem 0 var(--amber);
+      margin-right: 0.3rem;
     }
 
     .nav-brand:hover,
     .nav-brand:focus {
-      background-color: var(--accent-soft);
-      color: var(--accent-strong);
+      color: var(--accent);
+      background: none;
+    }
+
+    .nav-track {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      container-type: inline-size;
     }
 
     .nav-links {
       list-style: none;
       margin: 0;
-      padding: 0;
+      padding: 0.6rem 1.75rem 0.6rem 1.25rem;
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 0.2rem;
+      flex-wrap: nowrap;
+      gap: 0.3rem;
+      width: max-content;
     }
 
     .nav-links a {
       display: inline-block;
-      padding: 0.3rem 0.52rem;
-      font-size: 0.82rem;
-      font-weight: 500;
+      padding: 0.5rem 0.95rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease;
       color: var(--text-secondary);
       text-decoration: none;
-      border-radius: var(--radius-sm);
-      border-bottom: 2px solid transparent;
+      border-radius: 999px;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .nav-links a:hover,
     .nav-links a:focus {
-      color: var(--accent);
+      color: var(--navy);
       background-color: var(--accent-soft);
-      border-bottom-color: var(--accent);
     }
 
-    /* Main Document Container */
+    /* Fallback active highlight via :target, for browsers without
+       scroll-driven animations (pure CSS, no JavaScript). */
+    @supports not (animation-timeline: view()) {
+    body:has(#sec-overview:target) .nav-links a[href="#sec-overview"],
+    body:has(#sec-headline:target) .nav-links a[href="#sec-headline"],
+    body:has(#sec-duration-reversal:target) .nav-links a[href="#sec-duration-reversal"],
+    body:has(#sec-environment:target) .nav-links a[href="#sec-environment"],
+    body:has(#sec-persistence:target) .nav-links a[href="#sec-persistence"],
+    body:has(#videos:target) .nav-links a[href="#videos"],
+    body:has(#sec-decay-robustness:target) .nav-links a[href="#sec-decay-robustness"],
+    body:has(#sec-multi-seed:target) .nav-links a[href="#sec-multi-seed"],
+    body:has(#sec-validation:target) .nav-links a[href="#sec-validation"],
+    body:has(#sec-limitations:target) .nav-links a[href="#sec-limitations"],
+    body:has(#sec-reproduce:target) .nav-links a[href="#sec-reproduce"],
+    body:has(#raw-data:target) .nav-links a[href="#raw-data"] {
+      color: #ffffff;
+      background-color: var(--navy);
+    }
+    }
+    /* ---------- Scroll-spy nav (pure CSS scroll-driven animations) ----------
+       Each section owns a view timeline whose "viewport" is a thin line just
+       below the sticky header. While a section crosses that line, its nav pill
+       is highlighted and the pill strip slides sideways to keep it centred
+       (pill centres are stored as fractions of the strip width).
+       Browsers without animation-timeline keep the :target fallback above and
+       a manually scrollable strip. No JavaScript involved. */
+    @supports (animation-timeline: view()) {
+      body {
+        timeline-scope: --t-sec-overview, --t-sec-headline, --t-sec-duration-reversal, --t-sec-environment, --t-sec-persistence, --t-videos, --t-sec-decay-robustness, --t-sec-multi-seed, --t-sec-validation, --t-sec-limitations, --t-sec-reproduce, --t-raw-data;
+      }
+
+      #sec-overview { view-timeline-name: --t-sec-overview; view-timeline-axis: block; }
+      #sec-headline { view-timeline-name: --t-sec-headline; view-timeline-axis: block; }
+      #sec-duration-reversal { view-timeline-name: --t-sec-duration-reversal; view-timeline-axis: block; }
+      #sec-environment { view-timeline-name: --t-sec-environment; view-timeline-axis: block; }
+      #sec-persistence { view-timeline-name: --t-sec-persistence; view-timeline-axis: block; }
+      #videos { view-timeline-name: --t-videos; view-timeline-axis: block; }
+      #sec-decay-robustness { view-timeline-name: --t-sec-decay-robustness; view-timeline-axis: block; }
+      #sec-multi-seed { view-timeline-name: --t-sec-multi-seed; view-timeline-axis: block; }
+      #sec-validation { view-timeline-name: --t-sec-validation; view-timeline-axis: block; }
+      #sec-limitations { view-timeline-name: --t-sec-limitations; view-timeline-axis: block; }
+      #sec-reproduce { view-timeline-name: --t-sec-reproduce; view-timeline-axis: block; }
+      #raw-data { view-timeline-name: --t-raw-data; view-timeline-axis: block; }
+      main section.report-section,
+      #videos {
+        view-timeline-inset: 7rem calc(100% - 7rem - 1px);
+      }
+
+      /* The footer rarely reaches the top line, so trigger it lower. */
+      #raw-data {
+        view-timeline-inset: 55% calc(45% - 1px);
+      }
+
+      .nav-track {
+        overflow: hidden;
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.25rem, #000 calc(100% - 1.75rem), transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0, #000 1.25rem, #000 calc(100% - 1.75rem), transparent 100%);
+      }
+
+      @keyframes nav-pill-on {
+        from, to {
+          color: #ffffff;
+          background-color: var(--navy);
+          border-color: var(--navy);
+          box-shadow: 0 2px 6px rgba(22, 58, 92, 0.25);
+        }
+      }
+
+      @keyframes nav-slide-0 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.0514, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.0910, 0px)); } }
+      @keyframes nav-slide-1 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.0910, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.1695, 0px)); } }
+      @keyframes nav-slide-2 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.1695, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.2519, 0px)); } }
+      @keyframes nav-slide-3 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.2519, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.3422, 0px)); } }
+      @keyframes nav-slide-4 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.3422, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.4298, 0px)); } }
+      @keyframes nav-slide-5 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.4298, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.5046, 0px)); } }
+      @keyframes nav-slide-6 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.5046, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.5764, 0px)); } }
+      @keyframes nav-slide-7 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.5764, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.6565, 0px)); } }
+      @keyframes nav-slide-8 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.6565, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.7424, 0px)); } }
+      @keyframes nav-slide-9 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.7424, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.8296, 0px)); } }
+      @keyframes nav-slide-10 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.8296, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.9118, 0px)); } }
+      @keyframes nav-slide-11 { from { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.9118, 0px)); } to { transform: translateX(clamp(100cqw - 100%, 50cqw - 100% * 0.9500, 0px)); } }
+      .nav-links a[href="#sec-overview"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-overview;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#sec-headline"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-headline;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#sec-duration-reversal"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-duration-reversal;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#sec-environment"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-environment;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#sec-persistence"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-persistence;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#videos"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-videos;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#sec-decay-robustness"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-decay-robustness;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#sec-multi-seed"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-multi-seed;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#sec-validation"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-validation;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#sec-limitations"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-limitations;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#sec-reproduce"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-sec-reproduce;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links a[href="#raw-data"] {
+        animation: nav-pill-on linear none;
+        animation-timeline: --t-raw-data;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+      .nav-links {
+        animation-name: nav-slide-0, nav-slide-1, nav-slide-2, nav-slide-3, nav-slide-4, nav-slide-5, nav-slide-6, nav-slide-7, nav-slide-8, nav-slide-9, nav-slide-10, nav-slide-11;
+        animation-timing-function: linear;
+        animation-fill-mode: none;
+        animation-timeline: --t-sec-overview, --t-sec-headline, --t-sec-duration-reversal, --t-sec-environment, --t-sec-persistence, --t-videos, --t-sec-decay-robustness, --t-sec-multi-seed, --t-sec-validation, --t-sec-limitations, --t-sec-reproduce, --t-raw-data;
+        animation-range: cover 0% cover calc(100% + 2rem);
+      }
+    }
+
+    /* ---------- Page shell ---------- */
     .report-shell {
       max-width: var(--container-max);
       margin: 0 auto;
-      padding: var(--space-10) 1.5rem var(--space-12);
+      padding: var(--space-10) 1.5rem var(--space-14);
     }
 
-    /* Hero / Title Block */
+    /* ---------- Hero ---------- */
     header.hero {
+      position: relative;
       background-color: var(--bg-surface);
       border: 1px solid var(--border-light);
-      border-top: 4px solid var(--accent);
-      border-radius: var(--radius-md);
-      padding: var(--space-8) var(--space-8) var(--space-6);
+      border-radius: var(--radius-lg);
+      padding: var(--space-12) var(--space-12) var(--space-10);
       margin-bottom: var(--space-10);
       box-shadow: var(--shadow-card);
-      scroll-margin-top: calc(var(--nav-height) + 1rem);
+      scroll-margin-top: 6.25rem;
+      overflow: hidden;
+    }
+
+    header.hero::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 6px;
+      background-color: var(--navy);
     }
 
     .hero-eyebrow {
-      font-size: 0.78rem;
+      display: inline-block;
+      font-size: 0.76rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       color: var(--accent);
-      margin: 0 0 var(--space-2);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-rule);
+      border-radius: 999px;
+      padding: 0.22rem 0.75rem;
+      margin: 0 0 var(--space-4);
     }
 
     header.hero h1 {
       margin: 0 0 var(--space-3);
-      font-size: 2.1rem;
-      line-height: 1.2;
-      letter-spacing: -0.02em;
+      font-size: 2.45rem;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
       color: var(--text-primary);
     }
 
     .hero-subtitle {
-      margin: 0 0 var(--space-5);
-      font-size: 1.12rem;
-      line-height: 1.5;
+      margin: 0 0 var(--space-6);
+      font-size: 1.16rem;
+      line-height: 1.55;
       color: var(--text-secondary);
       max-width: var(--prose-max);
     }
 
     .stat-chips {
       list-style: none;
-      margin: 0 0 var(--space-5);
+      margin: 0 0 var(--space-6);
       padding: 0;
       display: flex;
       flex-wrap: wrap;
@@ -195,91 +389,168 @@
     .stat-chip {
       display: inline-flex;
       align-items: center;
-      padding: 0.3rem 0.7rem;
-      font-size: 0.83rem;
+      padding: 0.36rem 0.8rem;
+      font-size: 0.84rem;
       font-weight: 600;
-      color: var(--accent-strong);
-      background-color: var(--accent-soft);
-      border: 1px solid var(--accent-rule);
+      color: var(--navy);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
+      box-shadow: 0 1px 1px rgba(22, 58, 92, 0.04);
+    }
+
+    .stat-chip::before {
+      content: "";
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 50%;
+      background-color: var(--accent);
+      margin-right: 0.5rem;
+    }
+
+    .stat-chip:nth-child(3n + 2)::before {
+      background-color: var(--steel);
+    }
+
+    .stat-chip:nth-child(3n)::before {
+      background-color: var(--amber);
     }
 
     .reading-guide {
-      margin: 0 0 var(--space-5);
-      padding: 0.75rem 1rem;
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-light);
+      margin: 0 0 var(--space-6);
+      padding: var(--space-4) var(--space-5);
+      background-color: var(--bg-panel);
+      border: 1px solid var(--accent-rule);
       border-radius: var(--radius-sm);
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       color: var(--text-secondary);
       max-width: var(--prose-max);
     }
 
     .reading-guide strong {
-      color: var(--text-primary);
+      color: var(--navy);
     }
 
     .hero-cmd-label {
-      margin: 0 0 var(--space-1);
-      font-size: 0.78rem;
+      margin: 0 0 var(--space-2);
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.08em;
       color: var(--text-muted);
     }
 
-    /* Numbered Report Sections */
+    /* ---------- Numbered report sections ---------- */
+    main {
+      display: block;
+    }
+
     section.report-section {
+      position: relative;
       background-color: var(--bg-surface);
       border: 1px solid var(--border-light);
-      border-radius: var(--radius-md);
-      padding: var(--space-12) var(--space-8);
-      margin-bottom: var(--space-10);
+      border-radius: var(--radius-lg);
+      padding: var(--space-12) var(--space-12) var(--space-10);
+      margin-bottom: var(--space-8);
       box-shadow: var(--shadow-card);
-      scroll-margin-top: calc(var(--nav-height) + 1.25rem);
-      position: relative;
+      scroll-margin-top: 6.25rem;
+      overflow: clip; /* clip, not hidden: keeps the page as the scroll timeline source */
+    }
+
+    /* Left accent strip, rotating navy / steel / amber for rhythm. */
+    section.report-section::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background-color: var(--navy);
+    }
+
+    main > section.report-section:nth-of-type(3n + 2)::before {
+      background-color: var(--steel);
+    }
+
+    main > section.report-section:nth-of-type(3n)::before {
+      background-color: var(--amber);
     }
 
     section.report-section:target {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-card);
-    }
-
-    section.report-section:target .sec-num {
-      background-color: var(--accent);
-      color: #ffffff;
+      border-color: var(--accent-rule);
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card);
     }
 
     .section-heading-row {
       display: flex;
-      align-items: baseline;
-      gap: var(--space-3);
+      align-items: flex-start;
+      gap: var(--space-4);
       margin-bottom: var(--space-5);
-      padding-bottom: var(--space-3);
-      border-bottom: 1px solid var(--border-light);
     }
 
     .sec-num {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.6rem;
       font-family: var(--font-mono);
-      font-size: 1.05rem;
+      font-size: 0.95rem;
       font-weight: 700;
-      color: var(--accent);
-      background-color: var(--accent-soft);
-      border: 1px solid var(--accent-rule);
-      padding: 0.18rem 0.55rem;
+      color: #ffffff;
+      background-color: var(--navy);
+      padding: 0.3rem 0.55rem;
       border-radius: var(--radius-sm);
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      margin-top: 0.12rem;
     }
 
     section.report-section h2 {
       margin: 0;
-      font-size: 1.38rem;
-      line-height: 1.3;
-      letter-spacing: -0.015em;
+      font-size: 1.6rem;
+      line-height: 1.25;
+      letter-spacing: -0.018em;
       color: var(--text-primary);
+      max-width: 48ch;
+    }
+
+    section.report-section h3,
+    .video-gallery h3 {
+      margin: var(--space-8) 0 var(--space-3);
+      font-size: 1.12rem;
+      line-height: 1.35;
+      color: var(--text-primary);
+    }
+
+    /* KPI mini-badges */
+    .kpi-row {
+      list-style: none;
+      margin: 0 0 var(--space-5);
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .kpi {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.4rem;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi b {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
     }
 
     .prose {
@@ -301,10 +572,10 @@
       margin-bottom: var(--space-3);
     }
 
-    /* Key-Finding Amber Callout */
+    /* Key-finding amber callout */
     .key-finding {
       background-color: var(--callout-bg);
-      border: 1px solid #f0d9b5;
+      border: 1px solid var(--callout-edge);
       border-left: 4px solid var(--callout-border);
       border-radius: var(--radius-sm);
       padding: var(--space-5) var(--space-6);
@@ -315,22 +586,22 @@
 
     .key-finding-label {
       display: block;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.08em;
       color: var(--callout-label);
-      margin-bottom: 0.25rem;
+      margin-bottom: 0.35rem;
     }
 
     .key-finding p {
       margin: 0;
-      font-size: 0.97rem;
-      line-height: 1.55;
+      font-size: 0.98rem;
+      line-height: 1.6;
       color: var(--callout-text);
     }
 
-    /* Figures */
+    /* ---------- Figures ---------- */
     figure.report-figure {
       margin: var(--space-6) 0;
       padding: var(--space-5);
@@ -340,15 +611,25 @@
       box-shadow: var(--shadow-figure);
     }
 
-    figure.report-figure img {
+    figure.report-figure img,
+    figure.report-figure video {
       display: block;
       max-width: 100%;
-      width: auto;
       height: auto;
       margin: 0 auto;
       border: 1px solid var(--border-light);
       border-radius: var(--radius-sm);
       background-color: #ffffff;
+    }
+
+    figure.report-figure img {
+      width: auto;
+    }
+
+    figure.report-figure video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: #0f1720;
     }
 
     figure.report-figure figcaption {
@@ -363,7 +644,7 @@
       font-size: 0.92rem;
       font-style: italic;
       color: var(--text-muted);
-      line-height: 1.55;
+      line-height: 1.6;
     }
 
     .caption-text code {
@@ -372,34 +653,130 @@
 
     .look-at {
       display: block;
-      margin-top: var(--space-2);
+      margin-top: var(--space-3);
+      padding-left: var(--space-3);
+      border-left: 3px solid var(--accent);
       font-size: 0.88rem;
       font-style: normal;
       font-weight: 600;
       color: var(--accent);
-      line-height: 1.45;
+      line-height: 1.5;
     }
 
-    /* Code & Pre Blocks */
+    /* ---------- Videos gallery ---------- */
+    .video-gallery {
+      margin: var(--space-8) 0;
+      padding: var(--space-6);
+      background-color: var(--bg-panel);
+      border: 1px solid var(--accent-rule);
+      border-radius: var(--radius-lg);
+      scroll-margin-top: 6.25rem;
+    }
+
+    .gallery-head {
+      margin-bottom: var(--space-4);
+    }
+
+    .video-gallery-title {
+      margin: 0 0 var(--space-1);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .video-gallery h3 {
+      margin: 0 0 var(--space-2);
+    }
+
+    .gallery-intro {
+      margin: 0;
+      max-width: var(--prose-max);
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    .video-gallery figure.report-figure {
+      margin: 0;
+      padding: var(--space-4);
+    }
+
+    .video-gallery figure.gif-card {
+      margin: var(--space-4) auto 0;
+      max-width: 860px;
+    }
+
+    .video-gallery figure.report-figure figcaption {
+      margin-top: var(--space-3);
+    }
+
+    .video-label {
+      display: block;
+      margin-bottom: var(--space-2);
+      font-style: normal;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text-primary);
+    }
+
+    .video-label .tag {
+      display: inline-block;
+      margin-right: 0.45rem;
+      padding: 0.05rem 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #ffffff;
+      background-color: var(--steel);
+      border-radius: 4px;
+      vertical-align: 0.1em;
+    }
+
+    details.caption-more {
+      margin-top: var(--space-3);
+      font-size: 0.86rem;
+    }
+
+    details.caption-more > summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    details.caption-more .caption-text {
+      margin-top: var(--space-2);
+    }
+
+    /* ---------- Code & pre ---------- */
     code {
       font-family: var(--font-mono);
-      font-size: 0.87em;
+      font-size: 0.86em;
       background-color: var(--bg-code);
       color: var(--text-primary);
-      padding: 0.14em 0.38em;
-      border-radius: 3px;
+      padding: 0.12em 0.38em;
+      border-radius: 4px;
     }
 
     pre {
       margin: var(--space-3) 0 var(--space-5);
-      padding: 0.9rem 1.1rem;
-      background-color: var(--bg-code);
+      padding: 0.95rem 1.15rem;
+      background-color: #f7f9fc;
       border: 1px solid var(--border-light);
+      border-left: 3px solid var(--accent);
       border-radius: var(--radius-sm);
       overflow-x: auto;
       font-family: var(--font-mono);
-      font-size: 0.86rem;
-      line-height: 1.5;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      user-select: all;
     }
 
     pre code {
@@ -408,31 +785,58 @@
       font-size: inherit;
     }
 
-    /* Collapsible Details & Data Tables */
-    details.data-panel {
+    /* ---------- Collapsible panels & data tables ---------- */
+    details.data-panel,
+    details.method {
       margin: var(--space-5) 0;
       border: 1px solid var(--border-light);
       border-radius: var(--radius-sm);
       background-color: var(--bg-subtle);
+      overflow: hidden;
     }
 
-    details.data-panel > summary {
+    details.method {
+      background-color: var(--bg-panel);
+      border-color: var(--accent-rule);
+    }
+
+    details.data-panel > summary,
+    details.method > summary {
       cursor: pointer;
-      padding: 0.7rem 1rem;
-      font-size: 0.91rem;
+      padding: 0.72rem 1rem;
+      font-size: 0.9rem;
       font-weight: 600;
-      color: var(--accent-strong);
+      color: var(--navy);
       user-select: none;
       list-style-position: inside;
     }
 
     details.data-panel > summary:hover,
-    details.data-panel > summary:focus {
+    details.data-panel > summary:focus,
+    details.method > summary:hover,
+    details.method > summary:focus {
       background-color: var(--accent-soft);
     }
 
-    details.data-panel[open] > summary {
+    details.data-panel[open] > summary,
+    details.method[open] > summary {
       border-bottom: 1px solid var(--border-light);
+    }
+
+    .method-body {
+      padding: var(--space-3) var(--space-5) var(--space-4);
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      max-width: var(--prose-max);
+    }
+
+    .method-body ul {
+      margin: 0;
+      padding-left: 1.2rem;
+    }
+
+    .method-body li {
+      margin-bottom: 0.3rem;
     }
 
     .table-scroll {
@@ -462,26 +866,27 @@
 
     th,
     td {
-      padding: 0.55rem 0.8rem;
+      padding: 0.55rem 0.85rem;
       border-bottom: 1px solid var(--border-light);
-      border-right: 1px solid var(--border-light);
       text-align: left;
       vertical-align: top;
-    }
-
-    th:last-child,
-    td:last-child {
-      border-right: none;
     }
 
     thead th {
       position: sticky;
       top: 0;
       z-index: 2;
-      background-color: var(--bg-subtle);
+      background-color: #f1f5f9;
       color: var(--text-primary);
+      font-size: 0.8rem;
       font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
       border-bottom: 2px solid var(--border-strong);
+    }
+
+    thead th code {
+      text-transform: none;
     }
 
     tbody tr:nth-child(even) {
@@ -501,60 +906,93 @@
 
     .status-pass {
       display: inline-block;
-      padding: 0.1rem 0.48rem;
-      font-size: 0.78rem;
+      padding: 0.1rem 0.5rem;
+      font-size: 0.76rem;
       font-weight: 700;
-      color: var(--accent-strong);
-      background-color: var(--accent-soft);
-      border: 1px solid var(--accent-rule);
-      border-radius: 3px;
+      color: #14532d;
+      background-color: #e8f5ec;
+      border: 1px solid #b7dfc3;
+      border-radius: 999px;
     }
 
-    /* Links & See-Also Footer inside Sections */
+    /* ---------- Links & see-also ---------- */
     a {
       color: var(--accent);
       text-decoration: underline;
-      text-underline-offset: 2px;
+      text-decoration-color: var(--accent-rule);
+      text-underline-offset: 3px;
     }
 
     a:hover,
     a:focus {
-      color: var(--accent-strong);
-      background-color: var(--accent-soft);
+      color: var(--navy);
+      text-decoration-color: var(--navy);
     }
 
     .see-also {
-      margin: var(--space-6) 0 0;
-      padding-top: var(--space-3);
-      border-top: 1px solid var(--border-light);
-      font-size: 0.86rem;
+      margin: var(--space-8) 0 0;
+      padding-top: var(--space-4);
+      border-top: 1px dashed var(--border-light);
+      font-size: 0.85rem;
       color: var(--text-muted);
+      line-height: 2;
     }
 
     .see-also strong {
       color: var(--text-secondary);
-      font-weight: 600;
+      font-weight: 700;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-right: 0.35rem;
     }
 
-    /* Raw Data & Provenance Footer */
-    footer.page-footer {
+    .see-also a {
+      display: inline-block;
+      text-decoration: none;
+      line-height: 1.4;
+    }
+
+    .see-also a code {
       background-color: var(--bg-surface);
       border: 1px solid var(--border-light);
-      border-top: 3px solid var(--accent);
-      border-radius: var(--radius-md);
-      padding: var(--space-8);
+      padding: 0.15em 0.5em;
+    }
+
+    .see-also a:hover code,
+    .see-also a:focus code {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    /* ---------- Raw data footer ---------- */
+    footer.page-footer {
+      position: relative;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: var(--space-10) var(--space-12);
       box-shadow: var(--shadow-card);
-      scroll-margin-top: calc(var(--nav-height) + 1.25rem);
+      scroll-margin-top: 6.25rem;
+      overflow: hidden;
+    }
+
+    footer.page-footer::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background-color: var(--navy);
     }
 
     footer.page-footer h2 {
       margin: 0 0 var(--space-3);
-      font-size: 1.3rem;
+      font-size: 1.4rem;
       color: var(--text-primary);
     }
 
     footer.page-footer h3 {
-      margin: var(--space-6) 0 var(--space-2);
+      margin: var(--space-8) 0 var(--space-2);
       font-size: 1.02rem;
       color: var(--text-primary);
     }
@@ -562,7 +1000,7 @@
     .csv-list {
       margin: var(--space-3) 0;
       padding-left: 1.25rem;
-      font-size: 0.89rem;
+      font-size: 0.88rem;
     }
 
     .csv-list li {
@@ -570,11 +1008,17 @@
       color: var(--text-secondary);
     }
 
+    details.data-panel > .csv-list {
+      padding: var(--space-3) var(--space-5) var(--space-3) 2.25rem;
+      max-height: 60vh;
+      overflow: auto;
+    }
+
     .provenance-box {
-      margin-top: var(--space-6);
-      padding: var(--space-5);
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-light);
+      margin-top: var(--space-8);
+      padding: var(--space-5) var(--space-6);
+      background-color: var(--bg-panel);
+      border: 1px solid var(--accent-rule);
       border-radius: var(--radius-sm);
       font-size: 0.88rem;
       color: var(--text-secondary);
@@ -588,19 +1032,25 @@
       margin-bottom: 0;
     }
 
-    /* Responsive Mobile / Tablet Rules */
+    /* ---------- Responsive ---------- */
     @media (max-width: 900px) {
       .top-nav-inner {
         flex-direction: column;
         align-items: stretch;
-        gap: 0.35rem;
-        padding: 0.5rem 0.9rem;
+        gap: 0;
+        padding: 0.35rem 0.9rem 0;
       }
 
       .nav-links {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        padding-bottom: 0.2rem;
+        padding: 0.35rem 1.75rem 0.55rem 1.25rem;
+      }
+
+      .nav-links a {
+        font-size: 0.9rem;
+        padding: 0.45rem 0.85rem;
+      }
+
+      .nav-track {
         -webkit-overflow-scrolling: touch;
       }
 
@@ -609,38 +1059,53 @@
       }
 
       header.hero {
-        padding: var(--space-6) 1.15rem;
+        padding: var(--space-8) 1.25rem var(--space-6);
       }
 
       header.hero h1 {
-        font-size: 1.65rem;
+        font-size: 1.8rem;
       }
 
       section.report-section {
-        padding: var(--space-8) 1.15rem;
-        scroll-margin-top: 5.75rem;
+        padding: var(--space-8) 1.15rem var(--space-6);
+        scroll-margin-top: 6rem;
+      }
+
+      section.report-section h2 {
+        font-size: 1.3rem;
       }
 
       .section-heading-row {
-        flex-direction: column;
-        gap: var(--space-2);
+        gap: var(--space-3);
+      }
+
+      .gallery-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .video-gallery {
+        padding: var(--space-4);
+        scroll-margin-top: 6rem;
       }
 
       footer.page-footer {
-        padding: var(--space-6) 1.15rem;
+        padding: var(--space-8) 1.15rem;
       }
     }
 
-    /* Print Stylesheet */
+    /* ---------- Print ---------- */
     @media print {
       :root {
         --bg-page: #ffffff;
         --bg-surface: #ffffff;
         --bg-subtle: #ffffff;
-        --bg-zebra: #f9f9f9;
+        --bg-panel: #ffffff;
+        --bg-zebra: #f6f6f6;
         --text-primary: #000000;
         --text-secondary: #111111;
         --text-muted: #333333;
+        --accent: #000000;
+        --navy: #000000;
       }
 
       body {
@@ -661,17 +1126,25 @@
       header.hero,
       section.report-section,
       footer.page-footer,
-      figure.report-figure {
+      figure.report-figure,
+      .video-gallery {
         box-shadow: none !important;
         border-color: #cccccc;
-        padding: 1.25rem 0;
-        border-left: none;
-        border-right: none;
         border-radius: 0;
+        background: #ffffff;
+      }
+
+      header.hero::before,
+      section.report-section::before,
+      footer.page-footer::before {
+        display: none;
       }
 
       section.report-section,
       footer.page-footer {
+        padding: 1rem 0;
+        border-left: none;
+        border-right: none;
         page-break-before: always;
         break-before: page;
       }
@@ -682,16 +1155,34 @@
       }
 
       figure.report-figure,
-      .key-finding {
+      .key-finding,
+      .kpi-row {
         page-break-inside: avoid;
         break-inside: avoid;
       }
 
-      details.data-panel > *:not(summary) {
+      .gallery-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .sec-num {
+        color: #000000;
+        background: #ffffff;
+        border: 1px solid #000000;
+      }
+
+      /* Expand every collapsible panel on paper. */
+      details > *:not(summary) {
         display: block !important;
       }
 
-      .table-scroll {
+      details::details-content {
+        content-visibility: visible;
+        display: block;
+      }
+
+      .table-scroll,
+      details.data-panel > .csv-list {
         max-height: none !important;
         overflow: visible !important;
       }
@@ -704,6 +1195,11 @@
         color: #000000;
         text-decoration: underline;
       }
+
+      pre {
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
     }
   </style>
 </head>
@@ -711,12 +1207,14 @@
   <nav class="top-nav" aria-label="Report section navigation">
     <div class="top-nav-inner">
       <a class="nav-brand" href="#top">VANET Topology Report</a>
+      <div class="nav-track">
       <ol class="nav-links">
         <li><a href="#sec-overview">01 Overview</a></li>
         <li><a href="#sec-headline">02 Headline</a></li>
         <li><a href="#sec-duration-reversal">03 Duration</a></li>
         <li><a href="#sec-environment">04 Environment</a></li>
         <li><a href="#sec-persistence">05 Persistence</a></li>
+        <li><a href="#videos">05 &middot; Videos</a></li>
         <li><a href="#sec-decay-robustness">06 Decay</a></li>
         <li><a href="#sec-multi-seed">07 Multi-Seed</a></li>
         <li><a href="#sec-validation">08 Validation</a></li>
@@ -724,6 +1222,7 @@
         <li><a href="#sec-reproduce">10 Reproduce</a></li>
         <li><a href="#raw-data">Raw CSVs</a></li>
       </ol>
+      </div>
     </div>
   </nav>
 
@@ -736,6 +1235,7 @@
       <ul class="stat-chips" aria-label="Key project statistics">
         <li class="stat-chip">47 tests passing</li>
         <li class="stat-chip">12 figures</li>
+        <li class="stat-chip">3 videos</li>
         <li class="stat-chip">10-seed robustness study</li>
         <li class="stat-chip">5.9 GHz V2X channel</li>
         <li class="stat-chip">690.5 m LOS horizon</li>
@@ -756,6 +1256,13 @@
           <span class="sec-num">01</span>
           <h2>Coupling 1D highway mobility with density-dependent 5.9 GHz attenuation isolates V2V topology churn</h2>
         </div>
+
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>690.5 m</b> LOS horizon</li>
+          <li class="kpi"><b>152.5 m</b> NLOS horizon</li>
+          <li class="kpi"><b>113 dB</b> link budget</li>
+          <li class="kpi"><b>3,000 m</b> 2-lane IDM road</li>
+        </ul>
 
         <div class="key-finding">
           <span class="key-finding-label">Key Mechanism &amp; Headline</span>
@@ -789,6 +1296,12 @@
           <span class="sec-num">02</span>
           <h2>Link breaks and mean node degree rise monotonically together with vehicle density</h2>
         </div>
+
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>2,835 &rarr; 96,226</b> breaks</li>
+          <li class="kpi"><b>3.73 &rarr; 14.80</b> mean degree</li>
+          <li class="kpi"><b>12 / 40 / 60</b> vehicles</li>
+        </ul>
 
         <div class="key-finding">
           <span class="key-finding-label">Key Finding &middot; k = 1 Urban Baseline</span>
@@ -840,6 +1353,18 @@
           </div>
         </details>
 
+        <details class="method">
+          <summary>How this result was obtained</summary>
+          <div class="method-body">
+            <ul>
+              <li>Urban environment, IDM car-following, <code>k = 1</code>, <code>seed = 42</code>, 600 steps (150 s at <code>DT_S = 0.25</code> s).</li>
+              <li>Densities low / medium / high = 12 / 40 / 60 vehicles (500 / 150 / 100 m per lane).</li>
+              <li>Source: <code>output/{low,medium,high}/metrics.csv</code>, written by <code>python -m vanet_sim --density all --environment all --steps 600 --seed 42</code>.</li>
+              <li>The <code>topology.gif</code> replay is cross-checked against <code>output/high/metrics.csv</code> <code>active_links</code> on every replayed step.</li>
+            </ul>
+          </div>
+        </details>
+
         <p class="see-also">
           <strong>See also:</strong>
           <a href="output/low/metrics.csv"><code>output/low/metrics.csv</code></a> &middot;
@@ -855,6 +1380,13 @@
           <span class="sec-num">03</span>
           <h2>Duration reversal is a selection effect at k &ge; 3</h2>
         </div>
+
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>1.13 &rarr; 0.63 s</b> k = 1</li>
+          <li class="kpi"><b>1.33 &rarr; 2.53 s</b> k = 5</li>
+          <li class="kpi"><b>9/9</b> seeds reverse</li>
+          <li class="kpi"><b>98.1%</b> fringe flickers</li>
+        </ul>
 
         <div class="key-finding">
           <span class="key-finding-label">Key Finding &middot; Closed-Sample Composition Shift</span>
@@ -912,6 +1444,17 @@
           </div>
         </details>
 
+        <details class="method">
+          <summary>How this result was obtained</summary>
+          <div class="method-body">
+            <ul>
+              <li>Receiver persistence <code>k</code> in (1, 3, 5, 10) &times; three densities, urban IDM, 600 steps, <code>seed = 42</code>.</li>
+              <li>Closed-link durations come from link records; right-censored end-of-run links are excluded from closed-duration means.</li>
+              <li>Figure regenerated by <code>visualize.plot_duration_vs_k(out, n_steps=600, seed=42)</code>; seed robustness in Section 07.</li>
+            </ul>
+          </div>
+        </details>
+
         <p class="see-also">
           <strong>See also:</strong>
           <a href="output/k5/high/metrics.csv"><code>output/k5/high/metrics.csv</code></a> &middot;
@@ -926,6 +1469,12 @@
           <span class="sec-num">04</span>
           <h2>Open-highway V2X sustains up to +28.9% higher mean node degree than urban clutter</h2>
         </div>
+
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>+28.9%</b> highway degree (high)</li>
+          <li class="kpi"><b>+17.2%</b> medium</li>
+          <li class="kpi"><b>+4.3%</b> low</li>
+        </ul>
 
         <div class="key-finding">
           <span class="key-finding-label">Key Finding &middot; Environment Clutter Axis</span>
@@ -967,6 +1516,16 @@
           </div>
         </details>
 
+        <details class="method">
+          <summary>How this result was obtained</summary>
+          <div class="method-body">
+            <ul>
+              <li>Urban (LOS decay 35 m) vs. highway (15 m) under identical seeded IDM trajectories, <code>k = 1</code>, <code>seed = 42</code>, 600 steps.</li>
+              <li>Sources: <code>output/{low,medium,high}/metrics.csv</code> and <code>output/highway/{low,medium,high}/metrics.csv</code>, from the base CLI command.</li>
+            </ul>
+          </div>
+        </details>
+
         <p class="see-also">
           <strong>See also:</strong>
           <a href="output/highway/low/metrics.csv"><code>output/highway/low/metrics.csv</code></a> &middot;
@@ -983,6 +1542,12 @@
           <h2>Soft-decision fade persistence (k = 5) raises concurrent high-density links by ~50%</h2>
         </div>
 
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>~50%</b> more concurrent links</li>
+          <li class="kpi"><b>96,226 &rarr; 34,190</b> breaks</li>
+          <li class="kpi"><b>14.80 &rarr; 22.01</b> mean degree</li>
+        </ul>
+
         <div class="key-finding">
           <span class="key-finding-label">Key Finding &middot; Lockstep Three-Panel Replay</span>
           <p>
@@ -990,15 +1555,57 @@
           </p>
         </div>
 
-        <figure class="report-figure">
+        <div id="videos" class="video-gallery">
+          <div class="gallery-head">
+            <p class="video-gallery-title">Videos</p>
+            <h3>One mechanism, three views</h3>
+            <p class="gallery-intro">All three replay the same seeded runs: panel A = <code>low, k = 1</code>, B = <code>high, k = 1</code>, C = <code>high, k = 5</code>. Blue = viable rx, orange = <code>k</code>-step NLOS persistence. The two videos are visualizations of an existing result, not a new result; the city in them is decorative and the real simulation is the straight 2-lane co-flowing highway.</p>
+          </div>
+          <div class="gallery-grid">
+            <figure class="report-figure video-card">
+              <video controls preload="metadata" width="1280" height="720" poster="figures/topology_3d_perspective_poster.png">
+                <source src="figures/topology_3d_perspective.mp4" type="video/mp4">
+                Your browser does not support video &mdash; the 2D GIF below shows the same mechanism.
+              </video>
+              <figcaption>
+                <span class="video-label"><span class="tag">3D</span>True 3D perspective city/highway</span>
+                <span class="caption-text">Rendered offline with Three.js from the simulation data (<code>seed = 42</code>, 600 steps): red (lane 0) and white (lane 1) cars on the straight highway through a decorative grey city, under a perspective camera. A = low, k = 1 &middot; B = high, k = 1 &middot; C = high, k = 5. Blue = viable rx, orange = <code>k</code>-step NLOS persistence. Arcs are limited to the ~850 m camera window; the HUD is network-wide and matches <code>metrics.csv</code>. Visualization of an existing result, not a new result.</span>
+                <span class="look-at">What to look at: B&rsquo;s blue canopy thins and reforms as links break, while C keeps many more arcs up and colours the ones held through NLOS fades orange.</span>
+                <details class="caption-more">
+                  <summary>Full caption</summary>
+                  <span class="caption-text">True 3D perspective city/highway scene rendered offline from the simulation data (<code>seed = 42</code>, 600 steps, panels A/B/C: <code>low, k = 1</code>, <code>high, k = 1</code>, <code>high, k = 5</code>). The city is a decorative backdrop of neutral grey buildings, trees, streetlights and side avenues with no cars on them. The real simulation is the straight 2-lane co-flowing highway: each car is drawn at its simulated position and lane (red in lane 0, white in lane 1; cars about 28 m long and lanes widened, not to scale). A perspective camera pans along the highway behind the traffic, so near cars and buildings look larger and the far city fades toward the horizon. Blue = viable rx, orange = <code>k</code>-step NLOS persistence. Arcs are window-limited: only links with both cars inside the ~850 m camera window are drawn, and links longer than 500 m are faded. The HUD is network-wide, and its <code>active_links</code> are cross-checked against <code>metrics.csv</code> at every step (for example, at t = 75 s: <code>23</code> / <code>433</code> / <code>653</code>). Same seed, road and simulation clock as the 2D GIF and the isometric video; every 3rd step shown (400 frames at 24 fps, 16.7 s). Rendered offline with Three.js in headless Chromium; this page runs no JavaScript. Visualization of an existing result, not a new result.</span>
+                </details>
+              </figcaption>
+            </figure>
+
+            <figure class="report-figure video-card">
+              <video controls preload="metadata" width="1280" height="720" poster="figures/topology_iso_city_poster.png">
+                <source src="figures/topology_iso_city.mp4" type="video/mp4">
+                Your browser does not support video &mdash; the 2D GIF below shows the same mechanism.
+              </video>
+              <figcaption>
+                <span class="video-label"><span class="tag">2.5D</span>Isometric city map</span>
+                <span class="caption-text">True 2:1 isometric map: the same cars on the diagonal straight highway through a decorative city (side avenues carry no cars). A = low, k = 1 &middot; B = high, k = 1 &middot; C = high, k = 5. Blue = viable rx, orange = <code>k</code>-step NLOS persistence. Arcs are limited to the ~800 m camera window; the HUD is network-wide and matches <code>metrics.csv</code>. Visualization of an existing result, not a new result.</span>
+                <span class="look-at">What to look at: panel B&rsquo;s dense arc canopy flickers while panel A&rsquo;s sparse arcs stay steady; panel C holds many more links, its orange arcs marking the ones persistence keeps alive.</span>
+                <details class="caption-more">
+                  <summary>Full caption</summary>
+                  <span class="caption-text">2.5D isometric city map (true 2:1 isometric projection, top-down 3/4 view). The city is a decorative backdrop: block grid, parks with trees, extruded buildings, a river band, and side avenues that are context only (no cars on them). The real simulation is the one straight 2-lane highway with same-direction traffic, running diagonally across the map. Each car is drawn at its simulated position and lane (red in lane 0, white in lane 1; cars about 28 m long and lanes widened for visibility, not to scale). Links are drawn as glowing arcs above the highway. The camera pans along the highway with an ~800 m window. Arcs are limited to that window: only links with both cars inside it are drawn, and links longer than 500 m are faded. The HUD counts are network-wide. Panel A is <code>low, k = 1</code>, panel B is <code>high, k = 1</code>, and panel C is <code>high, k = 5</code>. Panel A shows only 0&ndash;3 arcs because low density has just 23 links across the full 3 km. All three use the same seed (<code>seed = 42</code>), road, and simulation clock as the 2D GIF. The video covers the full 150 s run, showing every 3rd step (200 states, 400 frames at 24 fps, 16.7 s), of which the GIF shows the first 60 s. Blue arcs are links with viable received power this step; orange arcs are links held up only by <code>k</code>-step NLOS persistence. The HUD <code>active_links</code> counts match the saved <code>metrics.csv</code> (checked at every step; for example, at t = 75 s: <code>23</code> / <code>433</code> / <code>653</code>). This is a visualization of an existing result, not a new result.</span>
+                </details>
+              </figcaption>
+            </figure>
+          </div>
+
+        <figure class="report-figure gif-card">
           <img src="figures/topology_k_comparison.gif" width="1000" height="336" alt="Three-panel lockstep 60-second animation comparing low density k=1, high density k=1, and high density k=5 on the same road and seed">
           <figcaption>
+            <span class="video-label"><span class="tag">2D</span>Lockstep reference GIF</span>
             <span class="caption-text">
               Running on the exact same seed (<code>seed = 42</code>), road geometry, and 60-second time axis, the three lockstep panels contrast <code>low, k = 1</code> (<code>19&ndash;24</code> active links; <code>22&ndash;24</code> at start/mid frames), <code>high, k = 1</code> (<code>427&ndash;458</code> sampled at start/mid/end frames), and <code>high, k = 5</code> (<code>654&ndash;681</code> sampled at start/mid/end frames). Holding links through up to four consecutive NLOS draws (<code>1.0</code> s) bridges brief multi-vehicle obstruction bursts across the 153&ndash;690 m band, cutting total breaks nearly threefold while raising concurrent active links by roughly 50%.
             </span>
             <span class="look-at">What to look at: compare the middle panel (high, k = 1) with the right panel (high, k = 5) at identical timestamps &mdash; k = 5 visibly calms arc flicker and sustains ~225 more active links per frame.</span>
           </figcaption>
         </figure>
+        </div>
 
         <details class="data-panel" open>
           <summary>Underlying data table &mdash; High-density k = 1 vs. k = 5 receiver persistence comparison</summary>
@@ -1022,6 +1629,17 @@
           </div>
         </details>
 
+        <details class="method">
+          <summary>How this result was obtained</summary>
+          <div class="method-body">
+            <ul>
+              <li>High density (<code>n = 60</code>), urban IDM, <code>seed = 42</code>, 600 steps, <code>k = 1</code> vs. <code>k = 5</code>.</li>
+              <li>Sources: <code>output/high/metrics.csv</code> and <code>output/k5/high/metrics.csv</code>.</li>
+              <li>The 2D GIF and both videos replay the shared <code>vanet_sim/sim.py</code> step loop and assert <code>active_links</code> against these CSVs; the videos check every one of the 600 steps (<code>scripts/render_3d_perspective.py</code>, <code>scripts/render_iso_city.py</code>).</li>
+            </ul>
+          </div>
+        </details>
+
         <p class="see-also">
           <strong>See also:</strong>
           <a href="output/k5/high/metrics.csv"><code>output/k5/high/metrics.csv</code></a> &middot;
@@ -1036,6 +1654,12 @@
           <span class="sec-num">06</span>
           <h2>Breaks and degree monotonicity holds across a fourfold sweep of the p_los decay rate</h2>
         </div>
+
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>0.5x&ndash;2.0x</b> decay sweep</li>
+          <li class="kpi"><b>4/4</b> multipliers monotone</li>
+          <li class="kpi"><b>2.0x</b> duration crossing</li>
+        </ul>
 
         <div class="key-finding">
           <span class="key-finding-label">Key Finding &middot; 0.5x&ndash;2.0x Decay Sensitivity (k = 5)</span>
@@ -1107,6 +1731,16 @@
           </div>
         </details>
 
+        <details class="method">
+          <summary>How this result was obtained</summary>
+          <div class="method-body">
+            <ul>
+              <li><code>k = 5</code>, urban IDM, <code>seed = 42</code>, 600 steps; urban LOS decay length (35.0 m) scaled by 0.5x, 1.0x, 1.5x and 2.0x without altering config defaults.</li>
+              <li>Computed by <code>visualize.run_p_los_sensitivity(seed=42, n_steps=600)</code> and plotted by <code>visualize.plot_p_los_sensitivity</code>.</li>
+            </ul>
+          </div>
+        </details>
+
         <p class="see-also">
           <strong>See also:</strong>
           <a href="RESULTS.md"><code>RESULTS.md</code></a> &middot;
@@ -1120,6 +1754,12 @@
           <span class="sec-num">07</span>
           <h2>Multi-seed replication confirms 100% ordering consistency across all passing seeds</h2>
         </div>
+
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>60</b> runs</li>
+          <li class="kpi"><b>9/9</b> seeds consistent</li>
+          <li class="kpi"><b>&lt; 3%</b> SD of mean (med/high)</li>
+        </ul>
 
         <div class="key-finding">
           <span class="key-finding-label">Key Finding &middot; 10-Seed Ensemble (60 Runs)</span>
@@ -1205,6 +1845,17 @@
           </div>
         </details>
 
+        <details class="method">
+          <summary>How this result was obtained</summary>
+          <div class="method-body">
+            <ul>
+              <li>10 seeds &times; <code>k</code> in (1, 5) &times; 3 densities = 60 urban IDM runs of 600 steps.</li>
+              <li><code>seed = 161</code> is excluded at high density for a 2-vehicle count-lock drift (<code>n_seeds = 9</code> there).</li>
+              <li>Aggregates: <code>output/multi_seed_results.csv</code> (24 rows), from <code>visualize.run_multi_seed_study("./output")</code>.</li>
+            </ul>
+          </div>
+        </details>
+
         <p class="see-also">
           <strong>See also:</strong>
           <a href="output/multi_seed_results.csv"><code>output/multi_seed_results.csv</code></a> &middot;
@@ -1218,6 +1869,12 @@
           <span class="sec-num">08</span>
           <h2>Mean node degree is stationary across 150 s and all six physical invariants pass</h2>
         </div>
+
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>47</b> tests passing</li>
+          <li class="kpi"><b>6/6</b> invariants pass</li>
+          <li class="kpi"><b>1.060</b> bin max/mean</li>
+        </ul>
 
         <div class="key-finding">
           <span class="key-finding-label">Key Finding &middot; Model Verification (47 Tests Passing)</span>
@@ -1291,6 +1948,16 @@
           </div>
         </details>
 
+        <details class="method">
+          <summary>How this result was obtained</summary>
+          <div class="method-body">
+            <ul>
+              <li>47 automated tests (<code>pytest tests/ -v</code>, 0 warnings) enforce the six invariants in the table above.</li>
+              <li>Stationarity is read from the per-step mean degree in <code>output/{low,medium,high}/metrics.csv</code> (<code>k = 1</code>, <code>seed = 42</code>).</li>
+            </ul>
+          </div>
+        </details>
+
         <p class="see-also">
           <strong>See also:</strong>
           <a href="DEFENSE.md#validation-checks"><code>DEFENSE.md#validation-checks</code></a> &middot;
@@ -1304,6 +1971,11 @@
           <span class="sec-num">09</span>
           <h2>Five stated modeling boundaries separate topology mechanisms from protocol-stack effects</h2>
         </div>
+
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>5</b> stated boundaries</li>
+          <li class="kpi"><b>~15&ndash;30 s</b> RFC 9365 contrast</li>
+        </ul>
 
         <div class="key-finding">
           <span class="key-finding-label">Key Finding &middot; Scope &amp; Analytical Contrast</span>
@@ -1335,6 +2007,12 @@
           <span class="sec-num">10</span>
           <h2>Deterministic reproduction of all CSVs, 12 figures, and 47 tests runs from four commands</h2>
         </div>
+
+        <ul class="kpi-row" aria-label="Headline numbers">
+          <li class="kpi"><b>135</b> CSVs</li>
+          <li class="kpi"><b>12</b> figures</li>
+          <li class="kpi"><b>47</b> tests &middot; 0 warnings</li>
+        </ul>
 
         <div class="key-finding">
           <span class="key-finding-label">Key Finding &middot; Reproducibility Contract</span>

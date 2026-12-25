@@ -865,7 +865,7 @@ def plot_duration_vs_k(
     ax.text(
         0.98,
         0.10,
-        "simulated 0.5-2.5 s vs IETF RFC 9365\norder-of-magnitude estimate ~15-30 s (see DEFENSE.md)",
+        "simulated 0.5-2.5 s vs IETF RFC 9365\norder-of-magnitude estimate ~15-30 s",
         transform=ax.transAxes,
         ha="right",
         va="bottom",

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--
+  Offline render page for scripts/render_3d_perspective.py.
+  Loaded only inside headless Chromium during rendering (served from local disk by
+  Playwright request routing; all other requests are aborted). Never part of results.html.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>render_3d_perspective scene</title>
+<style>
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #ffffff;
+               font-family: "DejaVu Sans", sans-serif; }
+  #title { position: absolute; left: 0; top: 0; width: 1280px; height: 64px; text-align: center;
+           color: #52606d; font-size: 11px; line-height: 13px; }
+  #title h1 { margin: 2px 0 3px; font-size: 17px; line-height: 20px; color: #1a202c; }
+  #gl { position: absolute; left: 0; top: 64px; width: 1280px; height: 656px; display: block; }
+  .hud { position: absolute; top: 70px; padding: 3px 7px; background: rgba(255, 255, 255, 0.9);
+         border: 1px solid #c0cad5; border-radius: 4px; color: #14181e; white-space: pre;
+         font: 11px/15px "DejaVu Sans Mono", monospace; }
+  .hud b { font-weight: bold; }
+  .tag { position: absolute; top: 698px; padding: 1px 5px; background: rgba(255, 255, 255, 0.8);
+         border-radius: 3px; color: #46505a; font-size: 10px; line-height: 14px; }
+</style>
+</head>
+<body>
+  <div id="title">
+    <h1>True 3D perspective city/highway: density hurts connectivity; receiver persistence recovers it</h1>
+    <div>Rendered offline from the simulation (seed 42, 600 steps). Decorative city backdrop &mdash; the real simulation is the straight 2-lane co-flowing highway; side avenues are context only (no cars).</div>
+    <div>Blue = viable rx, orange = k-step NLOS persistence. Arcs: links with both cars inside the ~850 m camera window (links &gt; 500 m faded); HUD counts are network-wide.</div>
+    <div>Panel A shows few arcs because low density has only ~23 links across the full 3 km. Visualization of an existing result, not a new result.</div>
+  </div>
+  <canvas id="gl" width="1280" height="656"></canvas>
+  <div class="hud" id="hud0" style="left: 6px"></div>
+  <div class="hud" id="hud1" style="left: 434px"></div>
+  <div class="hud" id="hud2" style="left: 862px"></div>
+  <div class="tag" style="right: 862px">cars ~28 m, lanes widened (not to scale)</div>
+  <div class="tag" style="right: 434px">cars ~28 m, lanes widened (not to scale)</div>
+  <div class="tag" style="right: 6px">cars ~28 m, lanes widened (not to scale)</div>
+  <script type="module" src="scene.js"></script>
+</body>
+</html>
