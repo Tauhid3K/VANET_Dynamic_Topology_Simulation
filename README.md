@@ -49,7 +49,115 @@ python -c 'from vanet_sim import visualize; summary_df, _, _ = visualize.run_mul
 
 > **Submission & Git-tracked CSV note:** `.gitignore` tracks the 15 primary CSVs under `output/` (`output/{low,medium,high}/`, `output/highway/{low,medium,high}/`, `output/k5/high/`, and `output/multi_seed_results.csv`, ~13.2 MB) so every main-section CSV link in [results.html](results.html) resolves on a clean clone, while excluding the 84 MB `output/multi_seed/` per-seed bulk directory (120 files). Run the multi-seed command above to populate `output/multi_seed/` locally (or include `output/multi_seed/` when packaging an offline zip archive).
 
-## Figures
+## Results walkthrough
+
+> These figures follow the order of the sections in [`results.html`](results.html), the full self-contained report. GitHub shows that file as source code, so download the repo or open the file locally to view it as a page.
+
+**Sections:** [02 Headline](#02--link-breaks-and-mean-node-degree-rise-together-with-density) ·
+[03 Duration](#03--duration-reversal-is-a-selection-effect-at-k--3) ·
+[04 Environment](#04--open-highway-v2x-sustains-up-to-289-higher-degree-than-urban) ·
+[05 Persistence & Videos](#05--soft-decision-persistence-k--5-and-the-videos) ·
+[06 Decay](#06--monotonicity-holds-across-a-fourfold-p_los-decay-sweep) ·
+[07 Multi-seed](#07--multi-seed-replication-across-10-seeds) ·
+[08 Validation](#08--mean-node-degree-is-stationary-across-150-s) ·
+[Figure file reference](#figure-file-reference)
+
+### 02 · Link breaks and mean node degree rise together with density
+
+<p align="center">
+  <img src="figures/break_rate_vs_density.png" alt="Bar charts: total link breaks and mean node degree rising with density" width="88%">
+</p>
+<p align="center"><sub>Breaks rise <code>2,835 → 40,473 → 96,226</code> while mean degree rises <code>3.73 → 11.52 → 14.80</code> links/vehicle (urban, <code>k = 1</code>, seed 42).</sub></p>
+
+<p align="center">
+  <img src="figures/topology.gif" alt="Animated high-density two-lane highway topology" width="88%">
+</p>
+<p align="center"><sub>60 s of high-density flow (n = 60, <code>k = 1</code>) replayed at 4 fps; vehicles coloured by lane, active V2V links as grey arcs. Every frame is cross-checked against <code>output/high/metrics.csv</code>.</sub></p>
+
+### 03 · Duration reversal is a selection effect at k ≥ 3
+
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="figures/duration_vs_k.png" alt="High-density closed-link duration versus receiver persistence k" width="100%"><br>
+      <sub>High-density closed duration rises from <code>0.63</code> s (<code>k = 1</code>) to <code>2.53</code> s (<code>k = 5</code>), saturating at <code>2.63</code> s (<code>k = 10</code>).</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="figures/duration_histogram_low_vs_high.png" alt="Closed-link duration histograms, low versus high density" width="100%"><br>
+      <sub>At <code>k = 1</code> high density shifts closed-link durations left: <code>1.13</code> s mean (low) vs <code>0.63</code> s (high).</sub>
+    </td>
+  </tr>
+</table>
+
+### 04 · Open-highway V2X sustains up to +28.9% higher degree than urban
+
+<p align="center">
+  <img src="figures/environment_comparison.png" alt="Urban versus highway mean node degree across densities" width="75%">
+</p>
+<p align="center"><sub>Same vehicles and trajectories, different clutter: highway beats urban by <code>+0.16 / +1.98 / +4.27</code> links/vehicle (<code>+4.3% / +17.2% / +28.9%</code>).</sub></p>
+
+### 05 · Soft-decision persistence (k = 5) and the videos
+
+All three views replay the same seeded runs: **panel A** = low, `k = 1` · **B** = high, `k = 1` · **C** = high, `k = 5`. Blue = viable rx, orange = held by `k`-step NLOS persistence. The two videos are visualizations of an existing result, not a new result; their city is decorative, and the real simulation is the straight 2-lane co-flowing highway.
+
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <a href="figures/topology_3d_perspective.mp4"><img src="figures/topology_3d_perspective_poster.png" alt="True 3D perspective city/highway video (poster frame)" width="100%"></a><br>
+      <b>▶ <a href="figures/topology_3d_perspective.mp4">True 3D perspective city/highway</a></b> <sub>(MP4, 16.7 s, 6.4 MB)</sub><br>
+      <sub>Three.js scene rendered offline from the simulation data. Arcs are limited to the ~850 m camera window; the HUD is network-wide and matches <code>metrics.csv</code>.</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <a href="figures/topology_iso_city.mp4"><img src="figures/topology_iso_city_poster.png" alt="2.5D isometric city map video (poster frame)" width="100%"></a><br>
+      <b>▶ <a href="figures/topology_iso_city.mp4">2.5D isometric city map</a></b> <sub>(MP4, 16.7 s, 8.9 MB)</sub><br>
+      <sub>True 2:1 isometric map of the same cars on a diagonal highway. Arcs are limited to the ~800 m camera window; the HUD is network-wide.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Click a poster to open the MP4. GitHub doesn't play repository videos inline in a README. Both videos also play inline in <code>results.html</code>.</sub>
+
+<p align="center">
+  <img src="figures/topology_k_comparison.gif" alt="Three-panel lockstep animation: low k=1, high k=1, high k=5" width="88%">
+</p>
+<p align="center"><sub>2D lockstep reference: density degrades the topology (A → B), and receiver persistence recovers it (B → C).</sub></p>
+
+### 06 · Monotonicity holds across a fourfold p_los decay sweep
+
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="figures/p_los_sensitivity.png" alt="Mean node degree versus density across LOS decay multipliers" width="100%"><br>
+      <sub>Mean degree at decay multipliers <code>0.5x / 1.0x / 1.5x / 2.0x</code> (<code>k = 5</code>): high-density degree <code>23.01 → 22.01 → 20.31 → 18.27</code>, strictly increasing with density at every multiplier.</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="figures/p_los_sensitivity_duration.png" alt="Closed-link duration versus density across LOS decay multipliers" width="100%"><br>
+      <sub>Low density is always shortest; the medium/high order swaps at <code>2.0x</code> (<code>2.39</code> vs <code>2.29</code> s), a boundary condition of the selection effect.</sub>
+    </td>
+  </tr>
+</table>
+
+### 07 · Multi-seed replication across 10 seeds
+
+<table>
+  <tr>
+    <td width="33%" valign="top" align="center"><img src="figures/multi_seed_breaks.png" alt="Multi-seed total link breaks" width="100%"><br><sub>Breaks rise strictly with density in 9/9 complete seeds at both <code>k</code>.</sub></td>
+    <td width="33%" valign="top" align="center"><img src="figures/multi_seed_degree.png" alt="Multi-seed mean node degree" width="100%"><br><sub>Degree at <code>k = 1</code>: <code>3.71 ± 0.04 → 11.26 ± 0.13 → 14.67 ± 0.14</code>.</sub></td>
+    <td width="33%" valign="top" align="center"><img src="figures/multi_seed_duration.png" alt="Multi-seed closed-link duration" width="100%"><br><sub>Duration falls with density at <code>k = 1</code> and reverses at <code>k = 5</code> in 9/9 seeds.</sub></td>
+  </tr>
+</table>
+
+### 08 · Mean node degree is stationary across 150 s
+
+<p align="center">
+  <img src="figures/mean_degree_timeseries.png" alt="Per-step mean node degree time series for low, medium and high density" width="80%">
+</p>
+<p align="center"><sub>Per-step degree holds around <code>3.73 / 11.52 / 14.80</code> with no startup transient or drift.</sub></p>
+
+### Figure file reference
+
+<details>
+<summary>What each file in <code>figures/</code> shows, and how to regenerate it</summary>
 
 - `break_rate_vs_density.png` — stacked bar panels showing total link breaks and mean node degree rising together across `low`, `medium`, and `high` density.
 - `duration_histogram_low_vs_high.png` — overlaid normalized closed-link duration distributions showing the leftward shift from `low` (`1.13` s mean) to `high` (`0.63` s mean).
@@ -66,6 +174,8 @@ python -c 'from vanet_sim import visualize; summary_df, _, _ = visualize.run_mul
 - `multi_seed_breaks.png` — Grouped bars (`k=1` vs `k=5`) of total link breaks across 10 seeds (`mean ± std`), confirming strict monotonicity at every passing seed.
 - `multi_seed_degree.png` — Grouped bars (`k=1` vs `k=5`) of mean node degree across 10 seeds (`mean ± std`), showing tight seed-to-seed variance.
 - `multi_seed_duration.png` — Grouped bars (`k=1` vs `k=5`) of mean closed-link duration across 10 seeds (`mean ± std`; `n_seeds=10` at low/medium, `n_seeds=9` at high with `seed=161` excluded), showing the `k=5` selection-effect reversal holds across all 9 complete 3-density seeds.
+
+</details>
 
 ## Assumptions and limitations
 
